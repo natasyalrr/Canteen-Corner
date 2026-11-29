@@ -24,6 +24,7 @@ class AuthService {
       'email': email,
       'role': role,
       'nim': nim,
+      'saldo': 0,
       'createdAt': FieldValue.serverTimestamp(),
     });
   }
