@@ -4,10 +4,11 @@
 
 | Koleksi | Field | Catatan |
 |---|---|---|
-| `users/{uid}` | uid, nama, email, role (`mahasiswa`/`penjual`), nim, createdAt | role tidak bisa diubah setelah dibuat |
+| `users/{uid}` | uid, nama, email, role (`mahasiswa`/`penjual`), nim, saldo, createdAt | role tidak bisa diubah setelah dibuat; `saldo` (int, rupiah) = saldo KantinPay, dokumen lama tanpa `saldo` dianggap 0 |
 | `kantins/{id}` | nama, lokasi, jamBuka, ownerUid | ownerUid = uid penjual pemilik |
 | `menus/{id}` | kantinId, nama, harga, kategori, stok, fotoUrl, tersedia, deskripsi | kategori: Makanan, Minuman, Snack |
-| `orders/{id}` | userId, kantinId, kantinNama, items[], total, metodeBayar, statusBayar, statusOrder, kodePesanan, tipePesanan, jamAmbil, expiresAt, createdAt | lihat `lib/models/order_model.dart` |
+| `orders/{id}` | userId, kantinId, kantinNama, items[], total, metodeBayar, statusBayar, statusOrder, kodePesanan, tipePesanan, jamAmbil, expiresAt, dikembalikan, createdAt | lihat `lib/models/order_model.dart`; `metodeBayar` boleh `kantinpay`; `dikembalikan` = saldo KantinPay sudah dikembalikan (pesanan batal) |
+| `reviews/{orderId}` | orderId, userId, userNama, kantinId, kantinNama, rating (1-5), komentar (maks 300), createdAt | ID dokumen = ID pesanan, satu ulasan per pesanan, hanya untuk pesanan `selesai`, tidak bisa diubah/dihapus |
 
 ## Siapa boleh apa (ringkasan `firestore.rules`)
 
@@ -16,7 +17,8 @@
 | users | baca dan ubah dokumen sendiri | sama |
 | kantins | baca | baca; ubah dan hapus hanya kantin miliknya |
 | menus | baca | tambah, ubah, hapus hanya di kantin miliknya |
-| orders | buat atas nama sendiri; baca pesanan sendiri; batal (sebelum diproses) atau tandai kedaluwarsa | baca pesanan kantin miliknya; ubah **hanya** `statusOrder` dan `statusBayar` |
+| orders | buat atas nama sendiri (KantinPay: saldo harus berkurang sebesar total pada transaksi yang sama); baca pesanan sendiri; batal (sebelum diproses), tandai kedaluwarsa, atau klaim pengembalian saldo sekali saja | baca pesanan kantin miliknya; ubah **hanya** `statusOrder` dan `statusBayar` |
+| reviews | baca; buat ulasan untuk pesanannya yang `selesai` (sekali) | baca |
 
 Kalau butuh field baru di pesanan yang diubah penjual (mis. `diprosesAt`),
 tambahkan namanya di `hasOnly([...])` pada fungsi `penjualMengubah` di `firestore.rules`.
@@ -44,3 +46,24 @@ tambahkan namanya di `hasOnly([...])` pada fungsi `penjualMengubah` di `firestor
 Kueri pesanan penjual harus memakai `where('kantinId', isEqualTo: kantinId)`
 (jangan mengambil semua pesanan lalu menyaring di aplikasi), karena aturan
 membaca pesanan dicek per kantin.
+
+## Saldo KantinPay (simulasi)
+
+- Top up lewat `WalletService.topUp` (Rp 10.000 sampai Rp 500.000 sekali top up,
+  dicek di aplikasi). Tidak ada penyedia pembayaran sungguhan; `firestore.rules`
+  hanya membatasi kenaikan saldo paling banyak Rp 500.000 per tulis.
+- Membayar dengan KantinPay (`OrderService.createOrder`, metode `kantinpay`)
+  mengurangi saldo dan membuat pesanan dalam satu transaksi.
+- Pesanan KantinPay yang dibatalkan (oleh mahasiswa atau penolakan penjual)
+  dikembalikan saldonya sekali, ditandai `dikembalikan: true`. Pengembalian
+  dijalankan aplikasi mahasiswa saat dibuka (`OrderService.pantauRefund`),
+  karena penjual tidak boleh mengubah saldo pengguna.
+
+## Ulasan (`ReviewService`)
+
+| Method | Fungsi |
+|---|---|
+| `kirimUlasan(order, rating, komentar)` | Mahasiswa mengulas pesanan `selesai` miliknya, sekali saja |
+| `streamUlasanPesanan(orderId)` | Ulasan satu pesanan (null jika belum diulas) |
+| `streamUlasanKantin(kantinId)` | Semua ulasan satu kantin, terbaru di atas |
+| `ReviewService.pesanKesalahan(...)` / `rataRata(...)` | Validasi form dan rata-rata rating |
