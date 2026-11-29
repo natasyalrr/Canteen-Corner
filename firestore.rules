@@ -48,15 +48,28 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.uid == uid
-        && request.resource.data.role in ['mahasiswa', 'penjual'];
+        && request.resource.data.role in ['mahasiswa', 'penjual']
+        && request.resource.data.get('saldo', 0) == 0;
 
       // Boleh ubah profil, tetapi peran dan uid tidak boleh berubah.
       allow update: if signedIn()
         && request.auth.uid == uid
         && request.resource.data.role == resource.data.role
-        && request.resource.data.uid == resource.data.uid;
+        && request.resource.data.uid == resource.data.uid
+        && saldoBoleh(resource.data, request.resource.data);
 
       allow delete: if false;
+    }
+
+    // Saldo KantinPay (simulasi): tidak boleh negatif; boleh turun (dipakai
+    // membayar) atau naik paling banyak Rp 500.000 sekali tulis (top up atau
+    // pengembalian). Pengembalian untuk pesanan dikaitkan dengan nilai pesanan
+    // lewat aturan orders (lihat refundValid).
+    function saldoBoleh(lama, baru) {
+      let sLama = lama.get('saldo', 0);
+      let sBaru = baru.get('saldo', 0);
+      return sBaru is int && sBaru >= 0
+        && (sBaru <= sLama || sBaru - sLama <= 500000);
     }
 
     // ---------- kantins ----------
@@ -101,9 +114,10 @@ service cloud.firestore {
         && request.resource.data.items.size() > 0
         && request.resource.data.total is int
         && request.resource.data.total > 0
-        && request.resource.data.metodeBayar in ['qris', 'ewallet', 'transfer', 'tunai']
+        && request.resource.data.metodeBayar in ['qris', 'ewallet', 'transfer', 'tunai', 'kantinpay']
         && request.resource.data.statusOrder in ['menunggu_bayar', 'dibayar']
-        && request.resource.data.statusBayar in ['belum_bayar', 'lunas'];
+        && request.resource.data.statusBayar in ['belum_bayar', 'lunas']
+        && bayarKantinPayValid(request.resource.data);
 
       // Pemilik pesanan, atau penjual pemilik kantin tujuan pesanan.
       // Catatan: kueri penjual harus memakai where('kantinId', isEqualTo: ...).
@@ -119,23 +133,49 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Mahasiswa pemilik: hanya batal (sebelum diproses) atau tandai
-    // kedaluwarsa (tunai yang belum dibayar dan sudah lewat expiresAt).
+    // Pembayaran KantinPay: saldo pengguna harus berkurang tepat sebesar
+    // total pesanan dalam transaksi yang sama (getAfter = nilai setelah commit).
+    function bayarKantinPayValid(baru) {
+      let uref = /databases/$(database)/documents/users/$(request.auth.uid);
+      return baru.metodeBayar != 'kantinpay'
+        || (baru.statusBayar == 'lunas'
+            && baru.get('dikembalikan', false) == false
+            && getAfter(uref).data.saldo == get(uref).data.get('saldo', 0) - baru.total);
+    }
+
+    // Mahasiswa pemilik: batal (sebelum diproses), tandai kedaluwarsa
+    // (tunai yang belum dibayar dan sudah lewat expiresAt), atau mengklaim
+    // pengembalian saldo KantinPay untuk pesanan yang batal.
     function mahasiswaMengubah() {
       let lama = resource.data;
       let baru = request.resource.data;
       return lama.userId == request.auth.uid
-        && baru.diff(lama).affectedKeys().hasOnly(['statusOrder', 'statusBayar'])
         && (
-          (baru.statusOrder == 'dibatalkan'
-            && lama.statusOrder in ['menunggu_bayar', 'dibayar'])
-          ||
-          (baru.statusOrder == 'kedaluwarsa'
-            && baru.statusBayar == 'kedaluwarsa'
-            && lama.statusBayar == 'belum_bayar'
-            && lama.expiresAt != null
-            && request.time > lama.expiresAt)
+          (baru.diff(lama).affectedKeys().hasOnly(['statusOrder', 'statusBayar'])
+            && (
+              (baru.statusOrder == 'dibatalkan'
+                && lama.statusOrder in ['menunggu_bayar', 'dibayar'])
+              ||
+              (baru.statusOrder == 'kedaluwarsa'
+                && baru.statusBayar == 'kedaluwarsa'
+                && lama.statusBayar == 'belum_bayar'
+                && lama.expiresAt != null
+                && request.time > lama.expiresAt)
+            ))
+          || refundValid(lama, baru)
         );
+    }
+
+    // Refund: hanya sekali, hanya pesanan KantinPay yang batal/kedaluwarsa,
+    // dan saldo bertambah tepat sebesar total pesanan.
+    function refundValid(lama, baru) {
+      let uref = /databases/$(database)/documents/users/$(request.auth.uid);
+      return baru.diff(lama).affectedKeys().hasOnly(['dikembalikan'])
+        && lama.metodeBayar == 'kantinpay'
+        && lama.get('dikembalikan', false) == false
+        && baru.dikembalikan == true
+        && lama.statusOrder in ['dibatalkan', 'kedaluwarsa']
+        && getAfter(uref).data.saldo == get(uref).data.get('saldo', 0) + lama.total;
     }
 
     // Penjual pemilik kantin: ubah status pesanan dan status bayar saja.
@@ -144,6 +184,27 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['statusOrder', 'statusBayar'])
         && request.resource.data.statusOrder in
              ['dibayar', 'diproses', 'siap_diambil', 'selesai', 'dibatalkan', 'kedaluwarsa'];
+    }
+
+    // ---------- reviews ----------
+    // ID dokumen = ID pesanan, jadi satu pesanan hanya diulas sekali.
+
+    match /reviews/{orderId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.orderId == orderId
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.komentar is string
+        && request.resource.data.komentar.size() <= 300
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.userId == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.statusOrder == 'selesai'
+        && get(/databases/$(database)/documents/orders/$(orderId)).data.kantinId == request.resource.data.kantinId;
+
+      allow update, delete: if false;
     }
   }
 }
