@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -5,6 +6,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/cart_item.dart';
 import '../models/order_model.dart';
+import 'wallet_service.dart';
+
+import 'package:flutter/foundation.dart';
 
 /// Sisi mahasiswa untuk koleksi `orders`: membuat pesanan, memantau status,
 /// membatalkan, dan menandai kedaluwarsa. Perubahan status oleh penjual
@@ -31,12 +35,23 @@ class OrderService {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) throw StateError('Pengguna belum login');
 
+    if (items.isEmpty) {
+      throw StateError('Keranjang masih kosong.');
+    }
+
     final tunai = metodeBayar == PaymentMethod.tunai;
+    final kantinPay = metodeBayar == PaymentMethod.kantinpay;
+
     final now = DateTime.now();
     final total = items.fold<int>(0, (s, i) => s + i.subtotal);
+
+    if (total <= 0) {
+      throw StateError('Total pesanan tidak valid.');
+    }
+
     final ref = _col.doc();
 
-    await ref.set({
+    final dataPesanan = {
       'userId': uid,
       'kantinId': kantinId,
       'kantinNama': kantinNama,
@@ -50,7 +65,36 @@ class OrderService {
       'jamAmbil': jamAmbil,
       'expiresAt': tunai ? Timestamp.fromDate(now.add(durasiTunai)) : null,
       'createdAt': Timestamp.fromDate(now),
-    });
+      'dikembalikan': false,
+    };
+
+    if (kantinPay) {
+      final userRef = _db.collection('users').doc(uid);
+
+      await _db.runTransaction((transaction) async {
+        final userSnapshot = await transaction.get(userRef);
+
+        if (!userSnapshot.exists) {
+          throw StateError('Data pengguna tidak ditemukan.');
+        }
+
+        final saldo = WalletService.saldoDari(userSnapshot.data());
+
+        if (saldo < total) {
+          throw StateError(
+            'Saldo KantinPay tidak cukup. '
+            'Saldo kamu Rp$saldo, total pesanan Rp$total.',
+          );
+        }
+
+        transaction.update(userRef, {'saldo': saldo - total});
+
+        transaction.set(ref, dataPesanan);
+      });
+    } else {
+      await ref.set(dataPesanan);
+    }
+
     return ref.id;
   }
 
@@ -70,6 +114,16 @@ class OrderService {
       return list;
     });
   } // Penutup streamPesananSaya harus ada di sini!
+
+  StreamSubscription<List<OrderModel>> pantauRefund() {
+    return streamPesananSaya().listen((pesanan) {
+      for (final order in pesanan) {
+        if (order.perluRefund) {
+          unawaited(_prosesRefund(order.id));
+        }
+      }
+    });
+  }
 
   /// Mengambil seluruh pesanan yang ditujukan ke kantin penjual.
   Stream<List<OrderModel>> streamPesananMasuk(String kantinId) {
@@ -241,6 +295,61 @@ class OrderService {
       statusBaru: OrderStatus.dibatalkan,
       wajibLunas: false,
     );
+  }
+
+  Future<void> _prosesRefund(String orderId) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+
+    if (uid == null) return;
+
+    final orderRef = _col.doc(orderId);
+    final userRef = _db.collection('users').doc(uid);
+
+    try {
+      await _db.runTransaction((transaction) async {
+        // Baca data pesanan terlebih dahulu.
+        final orderSnapshot = await transaction.get(orderRef);
+
+        if (!orderSnapshot.exists) return;
+
+        final data = orderSnapshot.data()!;
+
+        // Pastikan pesanan memang milik pengguna yang login.
+        if (data['userId'] != uid) return;
+
+        // Pastikan pesanan menggunakan KantinPay.
+        if (data['metodeBayar'] != PaymentMethod.kantinpay) {
+          return;
+        }
+
+        // Pastikan pesanan sudah dibayar dan dibatalkan.
+        if (data['statusBayar'] != PaymentStatus.lunas ||
+            data['statusOrder'] != OrderStatus.dibatalkan) {
+          return;
+        }
+
+        // Jangan mengembalikan saldo dua kali.
+        if (data['dikembalikan'] == true) return;
+
+        final total = (data['total'] as num).toInt();
+
+        if (total <= 0) return;
+
+        // Baca saldo pengguna.
+        final userSnapshot = await transaction.get(userRef);
+
+        if (!userSnapshot.exists) return;
+
+        final saldo = WalletService.saldoDari(userSnapshot.data());
+
+        // Kembalikan saldo dan tandai refund dalam transaksi yang sama.
+        transaction.update(userRef, {'saldo': saldo + total});
+
+        transaction.update(orderRef, {'dikembalikan': true});
+      });
+    } catch (e) {
+      debugPrint('Gagal memproses refund KantinPay: $e');
+    }
   }
 
   String _buatKode() => 'CC-${Random().nextInt(9000) + 1000}';

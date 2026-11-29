@@ -47,12 +47,12 @@ class PaymentStatus {
   static const kedaluwarsa = 'kedaluwarsa';
 }
 
-/// Nilai field `metodeBayar`.
 class PaymentMethod {
   static const qris = 'qris';
   static const ewallet = 'ewallet';
   static const transfer = 'transfer';
   static const tunai = 'tunai';
+  static const kantinpay = 'kantinpay';
 
   static String label(String m) {
     switch (m) {
@@ -64,6 +64,8 @@ class PaymentMethod {
         return 'Transfer Bank';
       case tunai:
         return 'Tunai';
+      case kantinpay:
+        return 'KantinPay';
       default:
         return m;
     }
@@ -97,28 +99,28 @@ class OrderItem {
   int get subtotal => harga * qty;
 
   factory OrderItem.fromCart(CartItem c) => OrderItem(
-        menuId: c.menu.id,
-        nama: c.menu.nama,
-        harga: c.menu.harga,
-        qty: c.qty,
-        catatan: c.catatan,
-      );
+    menuId: c.menu.id,
+    nama: c.menu.nama,
+    harga: c.menu.harga,
+    qty: c.qty,
+    catatan: c.catatan,
+  );
 
   factory OrderItem.fromMap(Map<String, dynamic> d) => OrderItem(
-        menuId: (d['menuId'] as String?) ?? '',
-        nama: (d['nama'] as String?) ?? '',
-        harga: (d['harga'] as num?)?.toInt() ?? 0,
-        qty: (d['qty'] as num?)?.toInt() ?? 1,
-        catatan: (d['catatan'] as String?) ?? '',
-      );
+    menuId: (d['menuId'] as String?) ?? '',
+    nama: (d['nama'] as String?) ?? '',
+    harga: (d['harga'] as num?)?.toInt() ?? 0,
+    qty: (d['qty'] as num?)?.toInt() ?? 1,
+    catatan: (d['catatan'] as String?) ?? '',
+  );
 
   Map<String, dynamic> toMap() => {
-        'menuId': menuId,
-        'nama': nama,
-        'harga': harga,
-        'qty': qty,
-        'catatan': catatan,
-      };
+    'menuId': menuId,
+    'nama': nama,
+    'harga': harga,
+    'qty': qty,
+    'catatan': catatan,
+  };
 }
 
 /// Koleksi `orders`.
@@ -137,6 +139,7 @@ class OrderModel {
   final String jamAmbil;
   final DateTime? expiresAt;
   final DateTime createdAt;
+  final bool dikembalikan;
 
   const OrderModel({
     required this.id,
@@ -153,6 +156,7 @@ class OrderModel {
     required this.jamAmbil,
     required this.expiresAt,
     required this.createdAt,
+    this.dikembalikan = false,
   });
 
   static DateTime? _ts(dynamic v) => v is Timestamp ? v.toDate() : null;
@@ -176,6 +180,7 @@ class OrderModel {
       jamAmbil: (d['jamAmbil'] as String?) ?? 'Secepatnya',
       expiresAt: _ts(d['expiresAt']),
       createdAt: _ts(d['createdAt']) ?? DateTime.now(),
+      dikembalikan: d['dikembalikan'] == true,
     );
   }
 
@@ -194,5 +199,12 @@ class OrderModel {
       DateTime.now().isAfter(expiresAt!);
 
   /// Status yang ditampilkan ke pengguna (memperhitungkan kedaluwarsa).
-  String get statusTampil => isExpiredNow ? OrderStatus.kedaluwarsa : statusOrder;
+  String get statusTampil =>
+      isExpiredNow ? OrderStatus.kedaluwarsa : statusOrder;
+
+  bool get perluRefund =>
+      metodeBayar == PaymentMethod.kantinpay &&
+      statusBayar == PaymentStatus.lunas &&
+      statusOrder == OrderStatus.dibatalkan &&
+      !dikembalikan;
 }
