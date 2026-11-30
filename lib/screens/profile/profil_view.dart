@@ -4,10 +4,15 @@ import 'package:flutter/material.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/cart_service.dart';
+import '../../services/wallet_service.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/hiasan.dart';
+import '../../widgets/kartu_saldo.dart';
+import '../wallet/top_up_screen.dart';
 
 /// Isi tab "Profil" (mahasiswa) dan tab "Profil" (penjual):
-/// data pengguna dari `users/{uid}` dan tombol keluar akun.
+/// data pengguna dari `users/{uid}`, kartu saldo KantinPay (khusus
+/// mahasiswa), dan tombol keluar akun.
 /// Tanpa AppBar, supaya bisa dipasang di dalam Scaffold mana pun.
 class ProfilView extends StatelessWidget {
   const ProfilView({super.key});
@@ -63,67 +68,95 @@ class ProfilView extends StatelessWidget {
         final email = (data['email'] as String?) ?? user.email ?? '-';
         final nim = (data['nim'] as String?)?.trim() ?? '';
         final role = (data['role'] as String?) ?? 'mahasiswa';
+        final penjual = role == 'penjual';
         final inisial = nama.isEmpty ? '?' : nama[0].toUpperCase();
 
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.zero,
           children: [
-            const SizedBox(height: 8),
-            Center(
-              child: CircleAvatar(
-                radius: 44,
-                backgroundColor: AppColors.primary,
-                child: Text(
-                  inisial,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 36,
-                    fontWeight: FontWeight.bold,
+            HeaderMelengkung(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+              child: Column(
+                children: [
+                  CircleAvatar(
+                    radius: 48,
+                    backgroundColor: Colors.white,
+                    child: CircleAvatar(
+                      radius: 43,
+                      backgroundColor: AppColors.cta,
+                      child: Text(
+                        inisial,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 36,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  Text(
+                    nama.isEmpty ? 'Pengguna' : nama,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.22),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      penjual ? 'Penjual' : 'Mahasiswa',
+                      style: const TextStyle(color: Colors.white, fontSize: 12),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 12),
-            Center(
-              child: Text(
-                nama.isEmpty ? 'Pengguna' : nama,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Center(
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.accent,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  role == 'penjual' ? 'Penjual' : 'Mahasiswa',
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
-                ),
-              ),
-            ),
-            const SizedBox(height: 24),
-            _Baris(ikon: Icons.email_outlined, label: 'Email', isi: email),
-            if (nim.isNotEmpty)
-              _Baris(ikon: Icons.badge_outlined, label: 'NIM', isi: nim),
-            const SizedBox(height: 24),
-            OutlinedButton.icon(
-              onPressed: () => _keluar(context),
-              icon: const Icon(Icons.logout),
-              label: const Text('Keluar'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-                foregroundColor: Colors.red.shade700,
-                side: BorderSide(color: Colors.red.shade700),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  if (!penjual) ...[
+                    KartuSaldo(
+                      saldo: WalletService.saldoDari(data),
+                      onTopUp: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const TopUpScreen(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  _Baris(
+                    ikon: Icons.email_outlined,
+                    label: 'Email',
+                    isi: email,
+                  ),
+                  if (nim.isNotEmpty)
+                    _Baris(ikon: Icons.badge_outlined, label: 'NIM', isi: nim),
+                  const SizedBox(height: 12),
+                  OutlinedButton.icon(
+                    onPressed: () => _keluar(context),
+                    icon: const Icon(Icons.logout),
+                    label: const Text('Keluar'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      foregroundColor: Colors.red.shade700,
+                      side: BorderSide(color: Colors.red.shade700),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -145,19 +178,27 @@ class _Baris extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: dekorasiKartu(),
       child: Row(
         children: [
-          Icon(ikon, color: AppColors.primary),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.accent.withValues(alpha: 0.4),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(ikon, color: AppColors.primary, size: 20),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: const TextStyle(fontSize: 12)),
+                Text(
+                  label,
+                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   isi,
