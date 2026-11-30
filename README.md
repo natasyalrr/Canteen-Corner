@@ -1,119 +1,153 @@
 # 🍽️ CanteenCorner — Kantin Kampus Digital
 
-**CanteenCorner** adalah aplikasi mobile berbasis Flutter dan Dart yang dirancang untuk memudahkan mahasiswa dalam melihat menu, mengetahui harga makanan dan minuman, melakukan pemesanan, serta memantau status pesanan di kantin kampus. Aplikasi ini juga membantu penjual kantin mengelola menu dan pesanan secara lebih terstruktur melalui sistem digital.
+**CanteenCorner** adalah aplikasi mobile Android berbasis **Flutter dan Dart** untuk memesan makanan dan minuman di kantin kampus tanpa antre. Mahasiswa dapat melihat menu dan harga, memesan sebelum tiba di kantin, membayar dengan beberapa metode (termasuk saldo **KantinPay**), lalu memantau status pesanan secara real-time. Penjual mengelola menu, menerima pesanan, dan melihat laporan penjualan dari aplikasi yang sama. Data disimpan di **Firebase Cloud Firestore**.
 
 ## 📌 Latar Belakang
 
-Proses pemesanan makanan dan minuman di kantin kampus masih banyak dilakukan secara manual. Hal ini dapat menimbulkan beberapa permasalahan, seperti antrean panjang saat jam istirahat, informasi menu dan harga yang kurang transparan, kesalahan pencatatan pesanan, serta kesulitan penjual dalam mengelola pesanan yang masuk secara bersamaan.
+Pemesanan di kantin kampus masih banyak dilakukan manual, sehingga muncul antrean panjang saat jam istirahat, menu dan harga kurang transparan, pesanan sering salah, dan penjual kesulitan mengelola pesanan yang masuk bersamaan. CanteenCorner dibuat sebagai solusi digital untuk masalah tersebut.
 
-CanteenCorner dikembangkan sebagai solusi digital agar mahasiswa dapat memesan makanan sebelum tiba di kantin, memilih metode pembayaran, dan memantau perkembangan pesanannya. Sementara itu, penjual dapat mengelola menu, menerima pesanan, serta memperbarui status pesanan melalui aplikasi.
+## ✨ Fitur
 
-## 🎯 Tujuan
+**Mahasiswa**
+- Login dan registrasi (Firebase Authentication) dengan peran mahasiswa atau penjual.
+- Katalog kantin dan menu: foto, harga, kategori, ketersediaan, pencarian, dan filter.
+- Keranjang dengan catatan per item, pilihan makan di tempat atau dibawa pulang, dan jam ambil.
+- Pembayaran: **KantinPay**, QRIS, e-wallet, transfer bank, dan tunai (batas waktu 15 menit). Pembayaran bersifat simulasi.
+- **KantinPay:** saldo tampil di Profil dan Beranda, **Top Up** (Rp 10.000 sampai Rp 500.000, simulasi), pembayaran dengan saldo, peringatan saat saldo kurang, dan pengembalian saldo otomatis untuk pesanan yang dibatalkan.
+- Status pesanan real-time (Menunggu Bayar, Dibayar, Diproses, Siap Diambil, Selesai, atau Dibatalkan/Kedaluwarsa) dan riwayat pesanan.
+- E-Receipt (struk) dan ulasan pesanan.
 
-1. Memudahkan mahasiswa melihat informasi menu, harga, dan ketersediaan makanan.
-2. Mengurangi antrean dengan menyediakan pemesanan sebelum mahasiswa tiba di kantin.
-3. Menyediakan pilihan metode pembayaran yang fleksibel.
-4. Membantu penjual mengelola menu dan pesanan secara digital.
-5. Menyediakan informasi status pesanan secara real-time.
+**Penjual**
+- Pesanan masuk per kantin dengan empat tab (Perlu Diproses, Sedang Dimasak, Siap Diambil, Selesai), konfirmasi pembayaran tunai, dan penolakan pesanan.
+- Kelola menu: tambah, ubah, hapus, ketersediaan, dan stok.
+- Laporan penjualan.
 
-## ✨ Fitur Utama
-
-- **Autentikasi Pengguna:** Login dan registrasi menggunakan Firebase Authentication dengan peran mahasiswa dan penjual.
-- **Katalog Menu:** Menampilkan daftar kantin dan menu makanan atau minuman beserta foto, harga, kategori, dan ketersediaan. Dilengkapi pencarian dan filter.
-- **Keranjang dan Checkout:** Memungkinkan mahasiswa memilih beberapa menu, menambahkan catatan, menentukan tipe pesanan, dan memilih jam pengambilan.
-- **Pembayaran Multi-Metode:** Menyediakan pilihan QRIS, e-wallet, transfer bank, dan tunai. Pembayaran pada tahap pengembangan dibuat dalam bentuk simulasi.
-- **Status Pesanan Real-Time:** Mahasiswa dapat memantau status pembayaran dan perkembangan pesanan yang diperbarui melalui Firestore.
-- **Dashboard Penjual:** Memungkinkan penjual mengelola menu, melihat pesanan masuk, mengonfirmasi pembayaran tunai, dan memperbarui status pesanan.
-- **Riwayat Pesanan dan Ulasan:** Fitur tambahan yang direncanakan apabila waktu pengembangan memungkinkan.
-
-## 🛠️ Teknologi yang Digunakan
+## 🛠️ Teknologi
 
 | Teknologi | Kegunaan |
 |---|---|
-| Flutter | Framework pengembangan aplikasi mobile |
-| Dart | Bahasa pemrograman |
-| Firebase Authentication | Autentikasi pengguna |
-| Cloud Firestore | Database penyimpanan dan pengelolaan data |
+| Flutter dan Dart | Aplikasi mobile (target Android) |
+| Firebase Authentication | Login dan registrasi |
+| Cloud Firestore | Database real-time, dilindungi `firestore.rules` |
+| `pdf` dan `printing` | Pembuatan dan pencetakan E-Receipt |
 
-## 🗄️ Rancangan Database Firestore
+## 🗄️ Database Firestore
 
-Aplikasi menggunakan Firebase Cloud Firestore sebagai database utama dengan rancangan koleksi berikut:
-
-| Koleksi | Field Utama |
+| Koleksi | Isi utama |
 |---|---|
-| `users` | uid, nama, email, role, nim |
+| `users` | uid, nama, email, role, nim, saldo |
 | `kantins` | nama, lokasi, jamBuka, ownerUid |
-| `menus` | kantinId, nama, deskripsi, harga, kategori, stok, fotoUrl, tersedia |
-| `orders` | userId, kantinId, items[], total, metodeBayar, statusBayar, statusOrder, kodePesanan, tipePesanan, jamAmbil, expiresAt, createdAt |
+| `menus` | kantinId, nama, harga, kategori, stok, fotoUrl, tersedia |
+| `orders` | userId, kantinId, items[], total, metodeBayar, statusBayar, statusOrder, kodePesanan, expiresAt, dikembalikan |
+| `reviews` | orderId, rating, komentar |
 
-**Keterangan:**
-- Data pesanan disimpan pada koleksi `orders`.
-- Setiap pesanan dapat berisi beberapa item menu dalam satu transaksi.
-- Informasi setiap item meliputi menuId, nama, harga, jumlah, dan catatan.
-- Perubahan status pesanan menggunakan listener Firestore agar informasi dapat diperbarui secara real-time.
-- Pembayaran tunai memiliki batas waktu 15 menit melalui field `expiresAt`.
+Skema lengkap, hak akses per peran, dan daftar method service ada di [`docs/FIRESTORE.md`](docs/FIRESTORE.md). Aturan keamanan ada di [`firestore.rules`](firestore.rules).
 
-## 👥 Pembagian Tugas Anggota
+## ▶️ Cara Menjalankan
 
-| Nama | Peran | Tanggung Jawab |
-|---|---|---|
-| Khoirul Lathifah Oktaviani | Frontend 1 | UI/UX, Login, Register, Home, Profile, dan navigasi |
-| Zukhruf Na’ilah Rohmah | Frontend 2 | Katalog menu, detail menu, keranjang, checkout, dan riwayat pesanan |
-| Natasya Luthfia Ramadhani | Backend 1 | Konfigurasi Firebase, Authentication, struktur Firestore, CRUD menu, dan data pengguna |
-| Anisa Ramadhani | Backend 2 | CRUD pesanan, pengelolaan transaksi, update status pesanan, integrasi checkout, dan dashboard penjual |
-
-## 📱 Alur Penggunaan Aplikasi
-
-**Mahasiswa:**
-
-Login → Beranda → Daftar Menu → Detail Menu → Keranjang → Checkout → Pembayaran → Status Pesanan → Selesai.
-
-**Penjual:**
-
-Login → Dashboard Penjual → Mengelola Menu → Melihat Pesanan Masuk → Konfirmasi Pembayaran → Memperbarui Status Pesanan.
-
-## 🚧 Status Pengembangan
-
-CanteenCorner dikembangkan secara bertahap selama empat minggu sebagai proyek mata kuliah Pemrograman Perangkat Bergerak.
-
-Pengembangan meliputi tahap identifikasi masalah, perancangan antarmuka dan database, implementasi fitur, integrasi Firebase, pengujian, serta presentasi aplikasi.
-
-Saat ini, pengembangan awal antarmuka dan persiapan model data sedang dilakukan. Fitur lainnya akan diimplementasikan dan diintegrasikan secara bertahap.
-
-## ▶️ Menjalankan Proyek
-
-Pastikan Flutter dan Dart sudah terpasang pada perangkat.
-
-Clone repository:
+Prasyarat: Flutter SDK, Android Studio (SDK Android), dan HP Android dengan USB debugging atau emulator.
 
 ```bash
 git clone https://github.com/natasyalrr/Canteen-Corner.git
-```
-
-Masuk ke direktori proyek:
-
-```bash
 cd Canteen-Corner
-```
-
-Unduh dependensi:
-
-```bash
 flutter pub get
+flutter devices          # pastikan perangkat terdeteksi
+flutter run -d <id-perangkat>
 ```
 
-Jalankan aplikasi:
+Untuk mencoba sisi penjual, daftar akun dengan peran **Pemilik Stan**. Layar penjual baru terisi kalau kantin punya `ownerUid` yang sama dengan UID akun itu (lihat bagian Data Awal).
+
+## 🔥 Konfigurasi Firebase
+
+- Project Firebase dipakai bersama satu kelompok. Konfigurasi klien ada di `lib/firebase_options.dart` dan `android/app/google-services.json`.
+- Authentication: aktifkan penyedia **Email/Password**.
+- Firestore: terapkan aturan dari `firestore.rules` (Firebase Console > Firestore > Rules, atau `firebase deploy --only firestore:rules`).
+- **Kunci service account (`serviceAccountKey.json`) bersifat rahasia.** Dipakai hanya untuk skrip data awal, diabaikan oleh `tool/.gitignore`, dan tidak boleh di-commit.
+
+### Data awal
+
+Koleksi `kantins` dan `menus` diisi lewat skrip di folder [`tool/`](tool/README.md). Langkah lengkapnya ada di `tool/README.md`.
+
+## 🧪 Pengujian
 
 ```bash
-flutter run
+flutter analyze
+flutter test
 ```
 
-Pastikan konfigurasi Firebase proyek sudah tersedia sebelum menjalankan fitur yang membutuhkan Firebase.
+Cakupan tes otomatis: format rupiah dan tanggal, validasi dan model menu, keranjang, alur status pesanan, saldo dan Top Up KantinPay, laporan penjualan, ulasan dan bintang, struk teks dan PDF, E-Receipt, jam buka kantin, serta komponen UI bersama.
 
-## 📚 Repository
+Pengujian manual (dilakukan di perangkat Android):
 
-Repository GitHub: [Canteen-Corner](https://github.com/natasyalrr/Canteen-Corner)
+| Skenario | Hasil yang diharapkan |
+|---|---|
+| Top Up Rp 20.000 | Saldo bertambah di layar dan di Firestore |
+| Top Up di luar batas (Rp 5.000 atau Rp 600.000) | Ditolak dengan pesan batas minimum atau maksimum |
+| Bayar dengan KantinPay, saldo cukup | Pesanan dibuat dan saldo berkurang sebesar total |
+| Bayar dengan KantinPay, saldo kurang | Peringatan tampil, tombol bayar nonaktif, ada jalan ke Top Up |
+| Batalkan pesanan KantinPay, buka Beranda lagi | Saldo kembali satu kali |
+| Pesanan tunai tidak dibayar 15 menit | Status berubah menjadi Kedaluwarsa |
+| Penjual mengubah status pesanan | Perubahan langsung terlihat di akun mahasiswa |
+
+## 📸 Screenshot
+
+Semua gambar disimpan di `docs/screenshots/`.
+
+### Mahasiswa
+
+| Layar | Screenshot |
+|---|---|
+| Login | ![Login](docs/screenshots/01-login.png) |
+| Register | ![Register](docs/screenshots/02-register.png) |
+| Beranda | ![Beranda](docs/screenshots/03-beranda.png) |
+| Daftar Menu | ![Daftar Menu](docs/screenshots/04-daftar-menu.png) |
+| Detail Menu | ![Detail Menu](docs/screenshots/05-detail-menu.png) |
+| Keranjang | ![Keranjang](docs/screenshots/06-keranjang.png) |
+| Checkout dan Jadwal Ambil | ![Checkout dan Jadwal Ambil](docs/screenshots/07-checkout.png) |
+| Pilih Metode Pembayaran | ![Pilih Metode Pembayaran](docs/screenshots/08-pilih-pembayaran.png) |
+| Pembayaran Berhasil | ![Pembayaran Berhasil](docs/screenshots/09-pembayaran-berhasil.png) |
+| Status Pesanan | ![Status Pesanan](docs/screenshots/10-status-pesanan.png) |
+| Riwayat Pesanan | ![Riwayat Pesanan](docs/screenshots/11-riwayat.png) |
+| Profil | ![Profil](docs/screenshots/12-profil.png) |
+| Profil dengan Kartu Saldo KantinPay | ![Profil dengan Kartu Saldo KantinPay](docs/screenshots/13-profil-saldo.png) |
+| Top Up KantinPay | ![Top Up KantinPay](docs/screenshots/14-top-up.png) |
+| Pembayaran Berhasil dengan KantinPay | ![Pembayaran Berhasil dengan KantinPay](docs/screenshots/15-pembayaran-kantinpay.png) |
+| E-Receipt (salin dan unduh PDF) | ![E-Receipt (salin dan unduh PDF)](docs/screenshots/16-e-receipt.png) |
+| Ulasan Pesanan | ![Ulasan Pesanan](docs/screenshots/17-ulasan-form.png) |
+| Ulasan Terkirim | ![Ulasan Terkirim](docs/screenshots/18-ulasan-terkirim.png) |
+
+### Penjual
+
+| Layar | Screenshot |
+|---|---|
+| Pesanan Masuk (perlu diproses) | ![Pesanan Masuk (perlu diproses)](docs/screenshots/20-penjual-pesanan-masuk.png) |
+| Pesanan Sedang Dimasak | ![Pesanan Sedang Dimasak](docs/screenshots/21-penjual-sedang-dimasak.png) |
+| Pesanan Siap Diambil | ![Pesanan Siap Diambil](docs/screenshots/22-penjual-siap-diambil.png) |
+| Pesanan Selesai | ![Pesanan Selesai](docs/screenshots/23-penjual-selesai.png) |
+| Tolak Pesanan | ![Tolak Pesanan](docs/screenshots/19-penjual-tolak-pesanan.png) |
+| Kelola Daftar Menu | ![Kelola Daftar Menu](docs/screenshots/24-penjual-kelola-menu.png) |
+| Edit Menu | ![Edit Menu](docs/screenshots/25-penjual-edit-menu.png) |
+| Tambah Menu | ![Tambah Menu](docs/screenshots/26-penjual-tambah-menu.png) |
+| Laporan Penjualan | ![Laporan Penjualan](docs/screenshots/27-penjual-laporan.png) |
+| Laporan: Ulasan Pelanggan | ![Laporan: Ulasan Pelanggan](docs/screenshots/28-penjual-laporan-ulasan.png) |
+| Profil Penjual | ![Profil Penjual](docs/screenshots/29-penjual-profil.png) |
+
+## 👥 Pembagian Tugas
+
+| Nama | Peran | Kontribusi |
+|---|---|---|
+| Khoirul Lathifah Oktaviani | Frontend 1 | UI/UX dan tema, Login, Register, Beranda, Profil, navigasi dan routing berdasarkan peran, saldo KantinPay di Profil, layar Top Up, pilihan KantinPay di Pembayaran, README |
+| Zukhrufa Na'ilah Rohmah | Frontend 2 | Katalog menu, detail menu, keranjang, checkout, riwayat pesanan, Kelola Menu penjual, E-Receipt dan ulasan |
+| Natasya Luthfia Ramadhani | Backend 1 | Konfigurasi Firebase, Authentication, struktur Firestore, CRUD menu, saldo, layanan ulasan, aturan Firestore |
+| Anisa Ramadhani | Backend 2 | Pesanan dan status pesanan, pembayaran KantinPay dan pengembalian saldo, pesanan masuk penjual, laporan penjualan |
+
+Riwayat kontribusi per orang ada di tab **Commits** dan **Insights > Contributors** pada repository GitHub.
+
+## 📚 Dokumen Terkait
+
+- [`docs/FIRESTORE.md`](docs/FIRESTORE.md): skema, hak akses, dan kontrak service.
+- [`tool/README.md`](tool/README.md): mengisi data awal Firestore.
 
 ---
 
-*Dikembangkan sebagai proyek kelompok mata kuliah Pemrograman Perangkat Bergerak.*
+*Proyek kelompok mata kuliah Pemrograman Perangkat Bergerak, Universitas Sebelas Maret.*
