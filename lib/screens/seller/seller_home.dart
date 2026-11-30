@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../profile/profil_view.dart';
 import 'kelola_menu_screen.dart';
 import 'seller_orders_screen.dart';
+import 'seller_report_screen.dart';
 
 /// Beranda penjual: bottom navigation dengan tiga tab
 /// Pesanan Masuk (Anisa), Kelola Menu (Zukhrufa), dan Profil.
@@ -25,6 +26,7 @@ class _SellerHomeState extends State<SellerHome> {
         index: _index,
         children: [
           const SellerOrdersScreen(),
+          const SellerReportScreen(),
           const KelolaMenuScreen(),
           Scaffold(
             appBar: AppBar(title: const Text('Profil')),
@@ -40,6 +42,11 @@ class _SellerHomeState extends State<SellerHome> {
             icon: Icon(Icons.receipt_long_outlined),
             selectedIcon: Icon(Icons.receipt_long),
             label: 'Pesanan Masuk',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.bar_chart_outlined),
+            selectedIcon: Icon(Icons.bar_chart),
+            label: 'Laporan',
           ),
           NavigationDestination(
             icon: Icon(Icons.restaurant_menu_outlined),

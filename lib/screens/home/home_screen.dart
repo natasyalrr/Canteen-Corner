@@ -12,6 +12,10 @@ import '../menu/menu_screen.dart';
 import '../order/riwayat_pesanan_view.dart';
 import '../profile/profil_view.dart';
 
+import 'dart:async';
+
+import '../../services/order_service.dart';
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -23,11 +27,26 @@ class _HomeScreenState extends State<HomeScreen> {
   int _navIndex = 0;
   int _chipIndex = 0;
 
+  // Menyimpan pemantauan refund KantinPay.
+  StreamSubscription? _refundSubscription;
+
   final List<String> _categories = ['Semua', 'Makanan', 'Minuman', 'Snack'];
 
   // Data kantin dari Firestore (koleksi `kantins`).
-  late final Stream<List<KantinModel>> _kantinStream =
-      MenuService().streamKantins();
+  late final Stream<List<KantinModel>> _kantinStream = MenuService()
+      .streamKantins();
+
+  @override
+  void initState() {
+    super.initState();
+    _refundSubscription = OrderService().pantauRefund();
+  }
+
+  @override
+  void dispose() {
+    _refundSubscription?.cancel();
+    super.dispose();
+  }
 
   Widget _sapaan() {
     final uid = FirebaseAuth.instance.currentUser?.uid;
@@ -38,8 +57,10 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream:
-          FirebaseFirestore.instance.collection('users').doc(uid).snapshots(),
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .snapshots(),
       builder: (context, snap) {
         final nama = (snap.data?.data()?['nama'] as String?)?.trim() ?? '';
         return Text(
@@ -83,9 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
           textInputAction: TextInputAction.search,
           onSubmitted: (value) => Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (_) => MenuScreen(initialQuery: value),
-            ),
+            MaterialPageRoute(builder: (_) => MenuScreen(initialQuery: value)),
           ),
           decoration: const InputDecoration(
             hintText: 'Cari kantin atau menu',
@@ -152,9 +171,7 @@ class _HomeScreenState extends State<HomeScreen> {
             height: 90,
             decoration: const BoxDecoration(
               color: AppColors.accent,
-              borderRadius: BorderRadius.horizontal(
-                left: Radius.circular(16),
-              ),
+              borderRadius: BorderRadius.horizontal(left: Radius.circular(16)),
             ),
             child: const Icon(Icons.storefront, size: 40, color: Colors.white),
           ),
@@ -217,11 +234,11 @@ class _HomeScreenState extends State<HomeScreen> {
         0 => _buildHome(),
         1 => const RiwayatPesananView(),
         2 => KeranjangView(
-            onLihatMenu: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const MenuScreen()),
-            ),
+          onLihatMenu: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const MenuScreen()),
           ),
+        ),
         _ => const ProfilView(),
       },
       bottomNavigationBar: NavigationBar(
