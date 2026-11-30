@@ -1,20 +1,24 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../models/kantin_model.dart';
 import '../../services/menu_service.dart';
+import '../../services/order_service.dart';
+import '../../services/wallet_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/format.dart';
 import '../../utils/jam_buka.dart';
 import '../../widgets/cart_icon_button.dart';
+import '../../widgets/hiasan.dart';
 import '../cart/keranjang_screen.dart';
 import '../menu/menu_screen.dart';
 import '../order/riwayat_pesanan_view.dart';
 import '../profile/profil_view.dart';
-
-import 'dart:async';
-
-import '../../services/order_service.dart';
+import '../wallet/top_up_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -27,14 +31,28 @@ class _HomeScreenState extends State<HomeScreen> {
   int _navIndex = 0;
   int _chipIndex = 0;
 
-  // Menyimpan pemantauan refund KantinPay.
+  // Menyimpan pemantauan refund KantinPay (aktif selama Beranda terbuka).
   StreamSubscription? _refundSubscription;
 
-  final List<String> _categories = ['Semua', 'Makanan', 'Minuman', 'Snack'];
+  static const _kategori = [
+    ('Semua', Icons.apps),
+    ('Makanan', Icons.restaurant),
+    ('Minuman', Icons.local_cafe),
+    ('Snack', Icons.cookie_outlined),
+  ];
 
   // Data kantin dari Firestore (koleksi `kantins`).
-  late final Stream<List<KantinModel>> _kantinStream = MenuService()
-      .streamKantins();
+  late final Stream<List<KantinModel>> _kantinStream =
+      MenuService().streamKantins();
+
+  // Dokumen pengguna: nama untuk sapaan dan saldo KantinPay.
+  late final Stream<DocumentSnapshot<Map<String, dynamic>>>? _userStream =
+      FirebaseAuth.instance.currentUser == null
+          ? null
+          : FirebaseFirestore.instance
+              .collection('users')
+              .doc(FirebaseAuth.instance.currentUser!.uid)
+              .snapshots();
 
   @override
   void initState() {
@@ -48,25 +66,49 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
-  Widget _sapaan() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) {
-      return const Text(
-        'Halo!',
-        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+  Widget _sapaanDanSaldo() {
+    Widget isi(String nama, int? saldo) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            nama.isEmpty ? 'Halo!' : 'Halo, $nama',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Mau makan apa hari ini?',
+            style: TextStyle(color: Colors.white70),
+          ),
+          if (saldo != null) ...[
+            const SizedBox(height: 12),
+            _ChipSaldo(
+              saldo: saldo,
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const TopUpScreen()),
+              ),
+            ),
+          ],
+        ],
       );
     }
+
+    final stream = _userStream;
+    if (stream == null) return isi('', null);
+
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .snapshots(),
+      stream: stream,
       builder: (context, snap) {
-        final nama = (snap.data?.data()?['nama'] as String?)?.trim() ?? '';
-        return Text(
-          nama.isEmpty ? 'Halo!' : 'Halo, $nama',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-        );
+        final data = snap.data?.data();
+        final nama = (data?['nama'] as String?)?.trim() ?? '';
+        return isi(nama, data == null ? null : WalletService.saldoDari(data));
       },
     );
   }
@@ -94,50 +136,91 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHome() {
+    final atas = MediaQuery.of(context).padding.top;
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.zero,
       children: [
-        _sapaan(),
-        const Text('Mau makan apa hari ini?'),
-        const SizedBox(height: 16),
-        TextField(
-          textInputAction: TextInputAction.search,
-          onSubmitted: (value) => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => MenuScreen(initialQuery: value)),
-          ),
-          decoration: const InputDecoration(
-            hintText: 'Cari kantin atau menu',
-            prefixIcon: Icon(Icons.search),
-          ),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 40,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: _categories.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (context, i) {
-              return ChoiceChip(
-                label: Text(_categories[i]),
-                selected: _chipIndex == i,
-                selectedColor: AppColors.secondary,
-                labelStyle: TextStyle(
-                  color: _chipIndex == i ? Colors.white : Colors.black87,
+        HeaderMelengkung(
+          padding: EdgeInsets.fromLTRB(20, atas + 20, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _sapaanDanSaldo(),
+              const SizedBox(height: 18),
+              TextField(
+                textInputAction: TextInputAction.search,
+                onSubmitted: (value) => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => MenuScreen(initialQuery: value),
+                  ),
                 ),
-                onSelected: (_) => setState(() => _chipIndex = i),
-              );
-            },
+                decoration: const InputDecoration(
+                  hintText: 'Cari kantin atau menu',
+                  prefixIcon: Icon(Icons.search),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 20),
-        const Text(
-          'Daftar Kantin',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                height: 42,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _kategori.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, i) {
+                    final aktif = _chipIndex == i;
+                    return ChoiceChip(
+                      avatar: Icon(
+                        _kategori[i].$2,
+                        size: 18,
+                        color: aktif ? Colors.white : AppColors.primary,
+                      ),
+                      label: Text(_kategori[i].$1),
+                      selected: aktif,
+                      showCheckmark: false,
+                      selectedColor: AppColors.secondary,
+                      backgroundColor: Colors.white,
+                      side: BorderSide.none,
+                      labelStyle: TextStyle(
+                        color: aktif ? Colors.white : Colors.black87,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      onSelected: (_) => setState(() => _chipIndex = i),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 22),
+              Row(
+                children: [
+                  Container(
+                    width: 4,
+                    height: 20,
+                    decoration: BoxDecoration(
+                      color: AppColors.cta,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Daftar Kantin',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _daftarKantin(),
+            ],
+          ),
         ),
-        const SizedBox(height: 12),
-        _daftarKantin(),
       ],
     );
   }
@@ -160,59 +243,95 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: dekorasiKartu(),
       child: Row(
         children: [
           Container(
-            width: 90,
-            height: 90,
+            width: 92,
+            height: 96,
             decoration: const BoxDecoration(
-              color: AppColors.accent,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.accent, AppColors.secondary],
+              ),
               borderRadius: BorderRadius.horizontal(left: Radius.circular(16)),
             ),
             child: const Icon(Icons.storefront, size: 40, color: Colors.white),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  k.nama,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (k.lokasi.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(k.lokasi, style: const TextStyle(fontSize: 13)),
-                ],
-                if (k.jamBuka.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text('Buka ${k.jamBuka}'),
-                ],
-                if (buka != null) ...[
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: buka ? AppColors.cta : Colors.grey,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      buka ? 'Buka' : 'Tutup',
-                      style: const TextStyle(color: Colors.white, fontSize: 12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    k.nama,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
+                  if (k.lokasi.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.place_outlined,
+                          size: 14,
+                          color: Colors.black54,
+                        ),
+                        const SizedBox(width: 2),
+                        Expanded(
+                          child: Text(
+                            k.lokasi,
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (k.jamBuka.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.schedule,
+                          size: 14,
+                          color: Colors.black54,
+                        ),
+                        const SizedBox(width: 2),
+                        Text(
+                          k.jamBuka,
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (buka != null) ...[
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: buka ? AppColors.cta : Colors.grey,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        buka ? 'Buka' : 'Tutup',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
           const Padding(
@@ -226,21 +345,29 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final titles = ['CanteenCorner', 'Pesanan', 'Keranjang', 'Profil'];
+    const titles = ['CanteenCorner', 'Pesanan', 'Keranjang', 'Profil'];
 
-    return Scaffold(
-      appBar: AppBar(title: Text(titles[_navIndex])),
-      body: switch (_navIndex) {
-        0 => _buildHome(),
-        1 => const RiwayatPesananView(),
-        2 => KeranjangView(
+    final isi = switch (_navIndex) {
+      0 => _buildHome(),
+      1 => const RiwayatPesananView(),
+      2 => KeranjangView(
           onLihatMenu: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const MenuScreen()),
           ),
         ),
-        _ => const ProfilView(),
-      },
+      _ => const ProfilView(),
+    };
+
+    return Scaffold(
+      // Tab Beranda memakai header sendiri, jadi tanpa AppBar.
+      appBar: _navIndex == 0 ? null : AppBar(title: Text(titles[_navIndex])),
+      body: _navIndex == 0
+          ? AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle.light,
+              child: isi,
+            )
+          : isi,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _navIndex,
         onDestinationSelected: (i) => setState(() => _navIndex = i),
@@ -266,6 +393,49 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Profil',
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Pil saldo KantinPay di header Beranda; ketuk untuk membuka Top Up.
+class _ChipSaldo extends StatelessWidget {
+  final int saldo;
+  final VoidCallback onTap;
+
+  const _ChipSaldo({required this.saldo, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.20),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.account_balance_wallet_outlined,
+              size: 16,
+              color: Colors.white,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'KantinPay ${formatRupiah(saldo)}',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 6),
+            const Icon(Icons.add_circle, size: 18, color: AppColors.cta),
+          ],
+        ),
       ),
     );
   }
