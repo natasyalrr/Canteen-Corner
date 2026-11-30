@@ -4,6 +4,7 @@ import '../../models/order_model.dart';
 import '../../services/order_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
+import '../../widgets/aksi_struk_ulasan.dart';
 import '../../widgets/status_chip.dart';
 import '../menu/menu_screen.dart';
 import 'status_pesanan_screen.dart';
@@ -175,6 +176,10 @@ class _OrderCard extends StatelessWidget {
                 ),
               ],
             ),
+            if (o.statusOrder == OrderStatus.selesai) ...[
+              const SizedBox(height: 10),
+              AksiStrukUlasan(order: o, ringkas: true),
+            ],
           ],
         ),
       ),

@@ -5,6 +5,7 @@ import '../../services/order_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/status_colors.dart';
 import '../../utils/format.dart';
+import '../../widgets/aksi_struk_ulasan.dart';
 import '../../widgets/expiry_countdown.dart';
 import '../../widgets/status_chip.dart';
 
@@ -93,6 +94,7 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
           _Timeline(current: o.statusOrder),
         const SizedBox(height: 16),
         _DetailCard(order: o),
+        AksiStrukUlasan(order: o),
         if (bisaBatal) ...[
           const SizedBox(height: 16),
           OutlinedButton(
