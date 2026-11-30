@@ -21,6 +21,7 @@ class AppTheme {
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
+        scrolledUnderElevation: 0,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -46,6 +47,34 @@ class AppTheme {
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: AppColors.secondary, width: 2),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        indicatorColor: AppColors.accent.withValues(alpha: 0.5),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final aktif = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: aktif ? FontWeight.w700 : FontWeight.w500,
+            color: aktif ? AppColors.primary : Colors.black54,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final aktif = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: aktif ? AppColors.primary : Colors.black54,
+          );
+        }),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.primary,
+        contentTextStyle: const TextStyle(color: Colors.white),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
         ),
       ),
     );
