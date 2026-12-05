@@ -52,10 +52,21 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(pesanSukses)));
     } catch (e) {
+      debugPrint('Gagal memperbarui pesanan: $e');
       if (!mounted) return;
 
+      final statusBerubah = e.toString().contains(
+        'Status pesanan tidak sesuai untuk perubahan ini',
+      );
+      final pesan = statusBerubah
+          ? 'Pesanan sudah diperbarui. Periksa status terbaru.'
+          : 'Pesanan gagal diperbarui. Silakan coba lagi.';
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text(pesan),
+          backgroundColor: statusBerubah ? primaryColor : Colors.red,
+        ),
       );
     }
   }
