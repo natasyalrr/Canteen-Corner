@@ -1,4 +1,5 @@
 import 'package:canteen_corner/models/order_model.dart';
+import 'package:canteen_corner/services/order_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -47,8 +48,14 @@ void main() {
 
     test('alur penjual: diproses -> siap diambil -> selesai', () {
       final a = OrderStatus.alur;
-      expect(a.indexOf(OrderStatus.diproses), lessThan(a.indexOf(OrderStatus.siapDiambil)));
-      expect(a.indexOf(OrderStatus.siapDiambil), lessThan(a.indexOf(OrderStatus.selesai)));
+      expect(
+        a.indexOf(OrderStatus.diproses),
+        lessThan(a.indexOf(OrderStatus.siapDiambil)),
+      );
+      expect(
+        a.indexOf(OrderStatus.siapDiambil),
+        lessThan(a.indexOf(OrderStatus.selesai)),
+      );
     });
 
     test('label bahasa Indonesia', () {
@@ -136,10 +143,12 @@ void main() {
 
   group('OrderModel dan OrderItem', () {
     test('subtotal item dan jumlah item', () {
-      final o = buatOrder(items: const [
-        OrderItem(menuId: 'm1', nama: 'Nasi Goreng', harga: 15000, qty: 2),
-        OrderItem(menuId: 'm2', nama: 'Es Teh', harga: 5000, qty: 3),
-      ]);
+      final o = buatOrder(
+        items: const [
+          OrderItem(menuId: 'm1', nama: 'Nasi Goreng', harga: 15000, qty: 2),
+          OrderItem(menuId: 'm2', nama: 'Es Teh', harga: 5000, qty: 3),
+        ],
+      );
       expect(o.items.first.subtotal, 30000);
       expect(o.jumlahItem, 5);
       expect(o.total, 45000);
@@ -194,6 +203,203 @@ void main() {
       expect(o.createdAt, waktu);
       expect(o.expiresAt, isNull);
       expect(o.kodePesanan, 'CC-4821');
+    });
+  });
+
+  group('validasi proses pesanan dan pengurangan stok', () {
+    Map<String, dynamic> dataPesanan({
+      String status = OrderStatus.dibayar,
+      String bayar = PaymentStatus.lunas,
+      List<Map<String, dynamic>> items = const [
+        {'menuId': 'm1', 'qty': 2},
+      ],
+    }) => {'statusOrder': status, 'statusBayar': bayar, 'items': items};
+
+    Map<String, dynamic> menu(int stok, {String kantinId = 'k1'}) => {
+      'kantinId': kantinId,
+      'stok': stok,
+      'tersedia': true,
+    };
+
+    test('qty beberapa menu dan ID menu duplikat dijumlahkan', () {
+      final kebutuhan = OrderService.kebutuhanStok(
+        dataPesanan(
+          items: const [
+            {'menuId': 'm1', 'qty': 2},
+            {'menuId': 'm2', 'qty': 1},
+            {'menuId': 'm1', 'qty': 3},
+          ],
+        ),
+      );
+      expect(kebutuhan, {'m1': 5, 'm2': 1});
+    });
+
+    test(
+      'status diproses atau status akhir tidak boleh memotong stok lagi',
+      () {
+        for (final status in [
+          OrderStatus.diproses,
+          OrderStatus.siapDiambil,
+          OrderStatus.selesai,
+          OrderStatus.dibatalkan,
+          OrderStatus.kedaluwarsa,
+          OrderStatus.menungguBayar,
+        ]) {
+          expect(
+            () => OrderService.kebutuhanStok(dataPesanan(status: status)),
+            throwsStateError,
+            reason: status,
+          );
+        }
+      },
+    );
+
+    test('pesanan belum lunas ditolak', () {
+      expect(
+        () => OrderService.kebutuhanStok(
+          dataPesanan(bayar: PaymentStatus.belumBayar),
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('item kosong dan qty tidak valid ditolak', () {
+      expect(
+        () => OrderService.kebutuhanStok(dataPesanan(items: [])),
+        throwsStateError,
+      );
+      for (final qty in [0, -1, 1.5]) {
+        expect(
+          () => OrderService.kebutuhanStok(
+            dataPesanan(
+              items: [
+                {'menuId': 'm1', 'qty': qty},
+              ],
+            ),
+          ),
+          throwsStateError,
+        );
+      }
+      expect(
+        () => OrderService.kebutuhanStok(
+          dataPesanan(
+            items: const [
+              {'menuId': '', 'qty': 1},
+            ],
+          ),
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('stok berkurang sesuai qty tanpa mengubah ketersediaan manual', () {
+      expect(
+        OrderService.perubahanStokMenu(menu: menu(10), kantinId: 'k1', qty: 3),
+        {'stok': 7},
+      );
+      final nonaktif = menu(10)..['tersedia'] = false;
+      expect(
+        OrderService.perubahanStokMenu(menu: nonaktif, kantinId: 'k1', qty: 3),
+        {'stok': 7},
+      );
+    });
+
+    test('stok habis otomatis tidak tersedia', () {
+      expect(
+        OrderService.perubahanStokMenu(menu: menu(3), kantinId: 'k1', qty: 3),
+        {'stok': 0, 'tersedia': false},
+      );
+    });
+
+    test('stok tidak cukup ditolak dan data asal tidak berubah', () {
+      final asal = menu(2);
+      expect(
+        () =>
+            OrderService.perubahanStokMenu(menu: asal, kantinId: 'k1', qty: 3),
+        throwsStateError,
+      );
+      expect(asal['stok'], 2);
+    });
+
+    test('menu hilang atau dari kantin lain ditolak', () {
+      expect(
+        () =>
+            OrderService.perubahanStokMenu(menu: null, kantinId: 'k1', qty: 1),
+        throwsStateError,
+      );
+      expect(
+        () => OrderService.perubahanStokMenu(
+          menu: menu(10, kantinId: 'k2'),
+          kantinId: 'k1',
+          qty: 1,
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('stok negatif atau qty negatif ditolak', () {
+      expect(
+        () => OrderService.perubahanStokMenu(
+          menu: menu(-1),
+          kantinId: 'k1',
+          qty: 1,
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => OrderService.perubahanStokMenu(
+          menu: menu(10),
+          kantinId: 'k1',
+          qty: -1,
+        ),
+        throwsStateError,
+      );
+    });
+  });
+
+  group('pesan ramah perubahan status', () {
+    test('status berubah tidak menampilkan Bad state', () {
+      final error = StateError(
+        'Status pesanan tidak sesuai untuk perubahan ini.',
+      );
+      expect(OrderService.statusSudahBerubah(error), isTrue);
+      expect(
+        OrderService.pesanKesalahanAksi(error),
+        'Pesanan sudah diperbarui. Periksa status terbaru.',
+      );
+    });
+
+    test('exception dari Flutter web tetap dikenali', () {
+      const error =
+          'Error: Dart exception: Bad state: Status pesanan tidak sesuai untuk perubahan ini.';
+      expect(OrderService.statusSudahBerubah(error), isTrue);
+      expect(
+        OrderService.pesanKesalahanAksi(error),
+        isNot(contains('Bad state')),
+      );
+    });
+
+    test('konfirmasi tunai berulang menghasilkan pesan status terbaru', () {
+      final error = StateError('Pesanan tidak sedang menunggu pembayaran.');
+      expect(OrderService.statusSudahBerubah(error), isTrue);
+    });
+
+    test('stok kurang bukan keberhasilan dan pesan memberikan solusi', () {
+      final error = StateError('Stok menu tidak mencukupi.');
+      expect(OrderService.statusSudahBerubah(error), isFalse);
+      expect(
+        OrderService.pesanKesalahanAksi(error),
+        contains('Stok menu tidak mencukupi'),
+      );
+    });
+
+    test('error tidak dikenal tidak menampilkan detail teknis', () {
+      final error = Exception('permission-denied');
+      expect(OrderService.statusSudahBerubah(error), isFalse);
+      expect(
+        OrderService.pesanKesalahanAksi(error),
+        'Pesanan gagal diperbarui. Silakan coba lagi.',
+      );
     });
   });
 }

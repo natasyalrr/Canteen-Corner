@@ -21,6 +21,8 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
   final MenuService _menuService = MenuService();
 
   late Future<KantinModel?> _kantinFuture;
+  Stream<List<OrderModel>>? _pesananStream;
+  final Set<String> _pesananDiproses = <String>{};
 
   @override
   void initState() {
@@ -41,9 +43,13 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
 
   // Menampilkan pesan setelah aksi berhasil atau gagal.
   Future<void> _jalankanAksi(
+    String pesananId,
     Future<void> Function() aksi,
     String pesanSukses,
   ) async {
+    if (!mounted || _pesananDiproses.contains(pesananId)) return;
+    setState(() => _pesananDiproses.add(pesananId));
+
     try {
       await aksi();
 
@@ -52,16 +58,28 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(pesanSukses)));
     } catch (e) {
+      debugPrint('Gagal memperbarui pesanan: $e');
       if (!mounted) return;
 
+      final statusBerubah = OrderService.statusSudahBerubah(e);
+      final pesan = OrderService.pesanKesalahanAksi(e);
+
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text(pesan),
+          backgroundColor: statusBerubah ? primaryColor : Colors.red,
+        ),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _pesananDiproses.remove(pesananId));
+      }
     }
   }
 
   // Dialog konfirmasi sebelum menolak pesanan.
   Future<void> _konfirmasiTolak(OrderModel pesanan) async {
+    if (!mounted || _pesananDiproses.contains(pesanan.id)) return;
     final hasil = await showDialog<bool>(
       context: context,
       builder: (context) {
@@ -91,6 +109,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
 
     if (hasil == true && mounted) {
       await _jalankanAksi(
+        pesanan.id,
         () => _orderService.rejectOrder(pesanan.id),
         'Pesanan berhasil ditolak.',
       );
@@ -192,7 +211,9 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
           ),
         ),
         body: StreamBuilder<List<OrderModel>>(
-          stream: _orderService.streamPesananMasuk(kantin.id),
+          stream: _pesananStream ??= _orderService.streamPesananMasuk(
+            kantin.id,
+          ),
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(child: CircularProgressIndicator());
@@ -371,6 +392,12 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
             Text('Jam ambil: ${pesanan.jamAmbil}'),
 
             if (aksi != null) ...[const SizedBox(height: 16), aksi],
+            if (_pesananDiproses.contains(pesanan.id)) ...[
+              const SizedBox(height: 8),
+              const LinearProgressIndicator(),
+              const SizedBox(height: 4),
+              const Text('Memproses...'),
+            ],
           ],
         ),
       ),
@@ -392,10 +419,13 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
         runSpacing: 8,
         children: [
           ElevatedButton.icon(
-            onPressed: () => _jalankanAksi(
-              () => _orderService.confirmCashPayment(pesanan.id),
-              'Pembayaran tunai berhasil dikonfirmasi.',
-            ),
+            onPressed: _pesananDiproses.contains(pesanan.id)
+                ? null
+                : () => _jalankanAksi(
+                    pesanan.id,
+                    () => _orderService.confirmCashPayment(pesanan.id),
+                    'Pembayaran tunai berhasil dikonfirmasi.',
+                  ),
             icon: const Icon(Icons.payments),
             label: const Text('Konfirmasi Tunai'),
             style: ElevatedButton.styleFrom(
@@ -404,7 +434,9 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
             ),
           ),
           OutlinedButton(
-            onPressed: () => _konfirmasiTolak(pesanan),
+            onPressed: _pesananDiproses.contains(pesanan.id)
+                ? null
+                : () => _konfirmasiTolak(pesanan),
             child: const Text('Tolak Pesanan'),
           ),
         ],
@@ -417,10 +449,13 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
         runSpacing: 8,
         children: [
           ElevatedButton.icon(
-            onPressed: () => _jalankanAksi(
-              () => _orderService.startCooking(pesanan.id),
-              'Pesanan mulai diproses.',
-            ),
+            onPressed: _pesananDiproses.contains(pesanan.id)
+                ? null
+                : () => _jalankanAksi(
+                    pesanan.id,
+                    () => _orderService.startCooking(pesanan.id),
+                    'Pesanan mulai diproses.',
+                  ),
             icon: const Icon(Icons.restaurant),
             label: const Text('Mulai Proses'),
             style: ElevatedButton.styleFrom(
@@ -429,7 +464,9 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
             ),
           ),
           OutlinedButton(
-            onPressed: () => _konfirmasiTolak(pesanan),
+            onPressed: _pesananDiproses.contains(pesanan.id)
+                ? null
+                : () => _konfirmasiTolak(pesanan),
             child: const Text('Tolak Pesanan'),
           ),
         ],
@@ -444,10 +481,13 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
-        onPressed: () => _jalankanAksi(
-          () => _orderService.markReady(pesanan.id),
-          'Pesanan siap diambil.',
-        ),
+        onPressed: _pesananDiproses.contains(pesanan.id)
+            ? null
+            : () => _jalankanAksi(
+                pesanan.id,
+                () => _orderService.markReady(pesanan.id),
+                'Pesanan siap diambil.',
+              ),
         icon: const Icon(Icons.check_circle_outline),
         label: const Text('Tandai Siap Diambil'),
         style: ElevatedButton.styleFrom(
@@ -463,10 +503,13 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
-        onPressed: () => _jalankanAksi(
-          () => _orderService.completeOrder(pesanan.id),
-          'Pesanan telah selesai.',
-        ),
+        onPressed: _pesananDiproses.contains(pesanan.id)
+            ? null
+            : () => _jalankanAksi(
+                pesanan.id,
+                () => _orderService.completeOrder(pesanan.id),
+                'Pesanan telah selesai.',
+              ),
         icon: const Icon(Icons.done_all),
         label: const Text('Tandai Selesai'),
         style: ElevatedButton.styleFrom(
