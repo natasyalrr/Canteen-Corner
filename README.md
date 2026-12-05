@@ -19,7 +19,7 @@ Pemesanan di kantin kampus masih banyak dilakukan manual, sehingga muncul antrea
 
 **Penjual**
 - Pesanan masuk per kantin dengan empat tab (Perlu Diproses, Sedang Dimasak, Siap Diambil, Selesai), konfirmasi pembayaran tunai, dan penolakan pesanan.
-- Kelola menu: tambah, ubah, hapus, ketersediaan, dan stok.
+- Kelola menu: tambah, ubah, hapus, ketersediaan, dan stok. Stok berkurang otomatis saat pesanan mulai diproses.
 - Laporan penjualan.
 
 ## 🛠️ Teknologi
@@ -55,7 +55,25 @@ flutter devices          # pastikan perangkat terdeteksi
 flutter run -d <id-perangkat>
 ```
 
+Untuk mencoba di Chrome (tanpa perangkat Android): `flutter run -d chrome --release`.
+
 Untuk mencoba sisi penjual, daftar akun dengan peran **Pemilik Stan**. Layar penjual baru terisi kalau kantin punya `ownerUid` yang sama dengan UID akun itu (lihat bagian Data Awal).
+
+## 🔑 Akun Uji
+
+| Peran | Email | Password | Keterangan |
+|---|---|---|---|
+| Mahasiswa | amora@gmail.com | 12345678 | Bisa top up saldo dan memesan |
+| Penjual | wocha.janji@gmail.com | 12345678 | Mengelola Kantin Fakultas A |
+
+Akun ini hanya untuk pengujian. Registrasi akun baru juga tersedia di aplikasi.
+
+## 📲 Unduh Aplikasi dan Video Demo
+
+- **APK Android (v1.0.0):** [ISI_LINK_RILIS_GITHUB]
+- **Video demonstrasi:** [ISI_LINK_VIDEO]
+
+Cara memasang APK: unduh `app-release.apk` dari halaman rilis, buka di HP Android, lalu izinkan instal dari sumber tidak dikenal.
 
 ## 🔥 Konfigurasi Firebase
 
@@ -75,6 +93,8 @@ flutter analyze
 flutter test
 ```
 
+Hasil pada versi final: `flutter analyze` tanpa masalah dan `flutter test` lulus semua (133 tes).
+
 Cakupan tes otomatis: format rupiah dan tanggal, validasi dan model menu, keranjang, alur status pesanan, saldo dan Top Up KantinPay, laporan penjualan, ulasan dan bintang, struk teks dan PDF, E-Receipt, jam buka kantin, serta komponen UI bersama.
 
 Pengujian manual (dilakukan di perangkat Android):
@@ -88,6 +108,10 @@ Pengujian manual (dilakukan di perangkat Android):
 | Batalkan pesanan KantinPay, buka Beranda lagi | Saldo kembali satu kali |
 | Pesanan tunai tidak dibayar 15 menit | Status berubah menjadi Kedaluwarsa |
 | Penjual mengubah status pesanan | Perubahan langsung terlihat di akun mahasiswa |
+| Penjual menekan Mulai Proses | Stok menu berkurang sesuai jumlah pesanan; tombol nonaktif selama proses |
+| Penjual menolak pesanan KantinPay | Saldo mahasiswa kembali satu kali dan pesanan ditandai `dikembalikan` |
+| Beri ulasan pada pesanan selesai | Ulasan tersimpan di koleksi `reviews`, satu ulasan per pesanan |
+| Mahasiswa mengubah saldo atau stok menu langsung lewat API | Ditolak Security Rules (403 Forbidden) |
 
 ## 📸 Screenshot
 
@@ -137,9 +161,9 @@ Semua gambar disimpan di `docs/screenshots/`.
 | Nama | Peran | Kontribusi |
 |---|---|---|
 | Khoirul Lathifah Oktaviani | Frontend 1 | UI/UX dan tema, Login, Register, Beranda, Profil, navigasi dan routing berdasarkan peran, saldo KantinPay di Profil, layar Top Up, pilihan KantinPay di Pembayaran, README |
-| Zukhrufa Na'ilah Rohmah | Frontend 2 | Katalog menu, detail menu, keranjang, checkout, riwayat pesanan, Kelola Menu penjual, E-Receipt dan ulasan |
-| Natasya Luthfia Ramadhani | Backend 1 | Konfigurasi Firebase, Authentication, struktur Firestore, CRUD menu, saldo, layanan ulasan, aturan Firestore |
-| Anisa Ramadhani | Backend 2 | Pesanan dan status pesanan, pembayaran KantinPay dan pengembalian saldo, pesanan masuk penjual, laporan penjualan |
+| Zukhrufa Na'ilah Rohmah | Frontend 2 | Katalog menu, detail menu, keranjang, checkout, riwayat pesanan, Kelola Menu penjual, E-Receipt dan ulasan, pengujian akhir dan video demo |
+| Natasya Luthfia Ramadhani | Backend 1 | Konfigurasi Firebase, Authentication, struktur Firestore, CRUD menu, saldo, layanan ulasan, aturan Firestore, uji Security Rules, rilis APK |
+| Anisa Ramadhani | Backend 2 | Pesanan dan status pesanan, pembayaran KantinPay dan pengembalian saldo, pesanan masuk penjual, laporan penjualan, perbaikan bug status pesanan dan pengurangan stok |
 
 Riwayat kontribusi per orang ada di tab **Commits** dan **Insights > Contributors** pada repository GitHub.
 
