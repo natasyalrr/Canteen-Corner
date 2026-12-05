@@ -110,7 +110,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                value: _role, // kalau kuning "deprecated", abaikan saja
+                initialValue: _role, // kalau kuning "deprecated", abaikan saja
                 decoration: const InputDecoration(
                   labelText: 'Daftar sebagai',
                   prefixIcon: Icon(Icons.badge_outlined),
