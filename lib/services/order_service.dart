@@ -260,13 +260,128 @@ class OrderService {
     });
   }
 
-  /// Penjual mulai memasak pesanan.
-  Future<void> startCooking(String orderId) {
-    return _ubahStatusPenjual(
-      orderId: orderId,
-      statusDiizinkan: [OrderStatus.dibayar],
-      statusBaru: OrderStatus.diproses,
-    );
+  /// Memeriksa status dan menghitung total qty per ID menu.
+  /// Fungsi murni ini juga dapat diuji tanpa koneksi Firebase.
+  static Map<String, int> kebutuhanStok(Map<String, dynamic> data) {
+    if (data['statusOrder'] != OrderStatus.dibayar) {
+      throw StateError('Status pesanan tidak sesuai untuk perubahan ini.');
+    }
+    if (data['statusBayar'] != PaymentStatus.lunas) {
+      throw StateError('Pesanan belum dibayar.');
+    }
+    final items = data['items'];
+    if (items is! List || items.isEmpty) {
+      throw StateError('Data item pesanan tidak valid.');
+    }
+    final kebutuhan = <String, int>{};
+    for (final item in items) {
+      if (item is! Map) {
+        throw StateError('Data item pesanan tidak valid.');
+      }
+      final menuId = item['menuId'];
+      final qty = item['qty'];
+      if (menuId is! String ||
+          menuId.trim().isEmpty ||
+          menuId.contains('/') ||
+          qty is! int ||
+          qty <= 0) {
+        throw StateError('Data item pesanan tidak valid.');
+      }
+      kebutuhan.update(menuId, (jumlah) => jumlah + qty, ifAbsent: () => qty);
+    }
+    return kebutuhan;
+  }
+
+  /// Menghitung field menu yang akan ditulis dalam transaksi.
+  static Map<String, dynamic> perubahanStokMenu({
+    required Map<String, dynamic>? menu,
+    required String kantinId,
+    required int qty,
+  }) {
+    if (menu == null) {
+      throw StateError('Menu pesanan tidak ditemukan.');
+    }
+    if (kantinId.isEmpty || menu['kantinId'] != kantinId) {
+      throw StateError('Menu bukan milik kantin pesanan.');
+    }
+    final stok = menu['stok'];
+    if (stok is! int || stok < 0 || qty <= 0) {
+      throw StateError('Data stok menu tidak valid.');
+    }
+    if (stok < qty) {
+      throw StateError('Stok menu tidak mencukupi.');
+    }
+    final sisa = stok - qty;
+    return {'stok': sisa, if (sisa == 0) 'tersedia': false};
+  }
+
+  /// Mendeteksi aksi yang sudah tidak sesuai dengan status terbaru.
+  static bool statusSudahBerubah(Object error) {
+    final pesan = error.toString();
+    return pesan.contains('Status pesanan tidak sesuai untuk perubahan ini') ||
+        pesan.contains('Pesanan tidak sedang menunggu pembayaran');
+  }
+
+  /// Pesan ramah untuk penjual, tanpa menampilkan exception mentah.
+  static String pesanKesalahanAksi(Object error) {
+    if (statusSudahBerubah(error)) {
+      return 'Pesanan sudah diperbarui. Periksa status terbaru.';
+    }
+    final pesan = error.toString();
+    if (pesan.contains('Stok menu tidak mencukupi')) {
+      return 'Stok menu tidak mencukupi. Periksa stok atau tolak pesanan.';
+    }
+    if (pesan.contains('Menu pesanan tidak ditemukan')) {
+      return 'Menu pesanan tidak ditemukan. Periksa menu atau tolak pesanan.';
+    }
+    if (pesan.contains('Pesanan belum dibayar')) {
+      return 'Pesanan belum dibayar. Konfirmasi pembayaran terlebih dahulu.';
+    }
+    if (pesan.contains('Pembayaran sudah melewati batas waktu')) {
+      return 'Waktu pembayaran sudah berakhir. Pesanan kedaluwarsa.';
+    }
+    return 'Pesanan gagal diperbarui. Silakan coba lagi.';
+  }
+
+  /// Penjual mulai memasak: kurangi stok dan ubah status secara atomik.
+  Future<void> startCooking(String orderId) async {
+    final ref = _col.doc(orderId);
+    final menus = _db.collection('menus');
+
+    await _db.runTransaction<void>((transaction) async {
+      final snapshot = await transaction.get(ref);
+      final data = snapshot.data();
+      if (!snapshot.exists || data == null) {
+        throw StateError('Pesanan tidak ditemukan.');
+      }
+
+      // Saat transaksi diulang, status dan stok dibaca ulang dari Firestore.
+      final kebutuhan = kebutuhanStok(data);
+      final kantinId = data['kantinId'];
+      if (kantinId is! String || kantinId.trim().isEmpty) {
+        throw StateError('Data kantin pesanan tidak valid.');
+      }
+
+      final perubahan =
+          <DocumentReference<Map<String, dynamic>>, Map<String, dynamic>>{};
+
+      // Selesaikan semua pembacaan sebelum menulis dokumen apa pun.
+      for (final item in kebutuhan.entries) {
+        final menuRef = menus.doc(item.key);
+        final menuSnapshot = await transaction.get(menuRef);
+        perubahan[menuRef] = perubahanStokMenu(
+          menu: menuSnapshot.data(),
+          kantinId: kantinId,
+          qty: item.value,
+        );
+      }
+
+      // Jika satu item gagal, tidak ada stok atau status yang ikut berubah.
+      for (final item in perubahan.entries) {
+        transaction.update(item.key, item.value);
+      }
+      transaction.update(ref, {'statusOrder': OrderStatus.diproses});
+    });
   }
 
   /// Penjual menandai pesanan sudah siap diambil.
