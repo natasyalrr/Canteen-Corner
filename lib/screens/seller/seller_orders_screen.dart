@@ -61,12 +61,8 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
       debugPrint('Gagal memperbarui pesanan: $e');
       if (!mounted) return;
 
-      final statusBerubah = e.toString().contains(
-        'Status pesanan tidak sesuai untuk perubahan ini',
-      );
-      final pesan = statusBerubah
-          ? 'Pesanan sudah diperbarui. Periksa status terbaru.'
-          : 'Pesanan gagal diperbarui. Silakan coba lagi.';
+      final statusBerubah = OrderService.statusSudahBerubah(e);
+      final pesan = OrderService.pesanKesalahanAksi(e);
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
