@@ -70,7 +70,7 @@ Akun ini hanya untuk pengujian. Registrasi akun baru juga tersedia di aplikasi.
 
 ## 📲 Unduh Aplikasi dan Video Demo
 
-- **APK Android (v1.0.0):** [ISI_LINK_RILIS_GITHUB]
+- **APK Android (v1.0.0):** [Unduh app-release.apk di GitHub Releases](https://github.com/natasyalrr/Canteen-Corner/releases/tag/v1.0.0)
 - **Video demonstrasi:** [ISI_LINK_VIDEO]
 
 Cara memasang APK: unduh `app-release.apk` dari halaman rilis, buka di HP Android, lalu izinkan instal dari sumber tidak dikenal.
