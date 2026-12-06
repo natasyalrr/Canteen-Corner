@@ -13,6 +13,7 @@ import '../../widgets/category_filter.dart';
 import '../../widgets/menu_image.dart';
 import '../../widgets/menu_search.dart';
 import 'form_menu_screen.dart';
+import '../../widgets/hiasan.dart';
 
 /// Layar Kelola Menu berdiri sendiri (dengan AppBar).
 class KelolaMenuScreen extends StatelessWidget {
@@ -21,7 +22,7 @@ class KelolaMenuScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Kelola Menu')),
+      appBar: appBarCC(title: const Text('Kelola Menu')),
       body: const KelolaMenuView(),
     );
   }
@@ -70,7 +71,8 @@ class _KelolaMenuViewState extends State<KelolaMenuView> {
           return _Pesan(
             ikon: Icons.storefront_outlined,
             judul: 'Akun ini belum punya kantin',
-            isi: 'Minta pengelola data (Backend) mengisi field ownerUid '
+            isi:
+                'Minta pengelola data (Backend) mengisi field ownerUid '
                 'pada dokumen kantin dengan UID akun ini:',
             uid: _uid,
             tombol: 'Muat Ulang',
@@ -94,8 +96,9 @@ class _DaftarMenu extends StatefulWidget {
 }
 
 class _DaftarMenuState extends State<_DaftarMenu> {
-  late final Stream<List<MenuModel>> _stream =
-      widget.service.streamMenusKantin(widget.kantin.id);
+  late final Stream<List<MenuModel>> _stream = widget.service.streamMenusKantin(
+    widget.kantin.id,
+  );
   final _searchController = TextEditingController();
   String _query = '';
   String _kategori = 'Semua';
@@ -167,7 +170,9 @@ class _DaftarMenuState extends State<_DaftarMenu> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: AppStatusColors.danger),
+            style: TextButton.styleFrom(
+              foregroundColor: AppStatusColors.danger,
+            ),
             child: const Text('Hapus'),
           ),
         ],
@@ -199,7 +204,8 @@ class _DaftarMenuState extends State<_DaftarMenu> {
             return const _Pesan(
               ikon: Icons.lock_outline,
               judul: 'Menu tidak bisa dimuat',
-              isi: 'Terjadi kesalahan saat membaca data. Pastikan akun ini '
+              isi:
+                  'Terjadi kesalahan saat membaca data. Pastikan akun ini '
                   'adalah pemilik kantin dan koneksi internet aktif.',
             );
           }
@@ -258,25 +264,25 @@ class _DaftarMenuState extends State<_DaftarMenu> {
                   isi: 'Tekan "Tambah Menu" untuk membuat menu pertamamu.',
                 )
               : tampil.isEmpty
-                  ? const _Pesan(
-                      ikon: Icons.search_off,
-                      judul: 'Menu tidak ditemukan',
-                      isi: 'Coba kata kunci atau kategori lain.',
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-                      itemCount: tampil.length,
-                      itemBuilder: (context, i) {
-                        final m = tampil[i];
-                        return _MenuRow(
-                          menu: m,
-                          onToggle: (v) => _ubahTersedia(m, v),
-                          onStok: () => _ubahStok(m),
-                          onUbah: () => _bukaForm(m),
-                          onHapus: () => _hapus(m),
-                        );
-                      },
-                    ),
+              ? const _Pesan(
+                  ikon: Icons.search_off,
+                  judul: 'Menu tidak ditemukan',
+                  isi: 'Coba kata kunci atau kategori lain.',
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+                  itemCount: tampil.length,
+                  itemBuilder: (context, i) {
+                    final m = tampil[i];
+                    return _MenuRow(
+                      menu: m,
+                      onToggle: (v) => _ubahTersedia(m, v),
+                      onStok: () => _ubahStok(m),
+                      onUbah: () => _bukaForm(m),
+                      onHapus: () => _hapus(m),
+                    );
+                  },
+                ),
         ),
       ],
     );
@@ -369,7 +375,11 @@ class _MenuRow extends StatelessWidget {
                 child: SizedBox(
                   width: 72,
                   height: 72,
-                  child: MenuImage(url: m.fotoUrl, iconSize: 30),
+                  child: MenuImage(
+                    url: m.fotoUrl,
+                    iconSize: 30,
+                    kategori: m.kategori,
+                  ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -465,11 +475,7 @@ class _Tag extends StatelessWidget {
   final IconData? ikon;
   final Color warna;
 
-  const _Tag({
-    required this.teks,
-    this.ikon,
-    this.warna = AppColors.primary,
-  });
+  const _Tag({required this.teks, this.ikon, this.warna = AppColors.primary});
 
   @override
   Widget build(BuildContext context) {
@@ -511,8 +517,9 @@ class _StokDialog extends StatefulWidget {
 }
 
 class _StokDialogState extends State<_StokDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: '${widget.awal}');
+  late final TextEditingController _controller = TextEditingController(
+    text: '${widget.awal}',
+  );
   String? _error;
 
   @override
