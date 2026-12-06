@@ -41,6 +41,18 @@ tambahkan namanya di `hasOnly([...])` pada fungsi `penjualMengubah` di `firestor
 | `MenuService.pesanKesalahan(MenuModel)` | Validasi untuk `validator` di form (null = valid) |
 | `MenuService.kategoriMenu` | Daftar kategori untuk dropdown |
 
+## KantinService (`lib/services/kantin_service.dart`)
+
+| Method | Fungsi |
+|---|---|
+| `ubahJamBuka(kantinId, teks)` | Penjual mengubah jam buka kantin, mis. `07.00 - 16.00`; `ArgumentError` jika tidak valid |
+| `KantinService.pesanKesalahanJamBuka(teks)` | Validasi untuk `validator` di form (null = valid) |
+| `JamBuka.format(jamMulai, menitMulai, jamSelesai, menitSelesai)` | Menyusun teks jam buka dari hasil time picker |
+
+Hak akses: hanya pemilik kantin yang boleh mengubah dokumennya (`ownsKantin` di
+`firestore.rules`), jadi aturan tidak perlu diubah. Format yang diterima:
+`HH.MM - HH.MM` (jam 00-23, menit 00-59, jam buka dan tutup tidak boleh sama).
+
 ## Untuk sisi pesanan penjual
 
 Kueri pesanan penjual harus memakai `where('kantinId', isEqualTo: kantinId)`

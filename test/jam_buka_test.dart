@@ -44,4 +44,37 @@ void main() {
       expect(JamBuka.sedangBuka('sepanjang hari'), isNull);
     });
   });
+
+  group('JamBuka.format', () {
+    test('menyusun teks dengan nol di depan', () {
+      expect(JamBuka.format(7, 0, 16, 0), '07.00 - 16.00');
+      expect(JamBuka.format(8, 5, 15, 30), '08.05 - 15.30');
+    });
+
+    test('hasil format selalu valid dan terbaca sedangBuka', () {
+      final teks = JamBuka.format(7, 0, 16, 0);
+      expect(JamBuka.pesanKesalahan(teks), isNull);
+      expect(JamBuka.sedangBuka(teks, DateTime(2026, 12, 7, 10, 0)), isTrue);
+    });
+  });
+
+  group('JamBuka.pesanKesalahan', () {
+    test('valid -> null', () {
+      expect(JamBuka.pesanKesalahan('07.00 - 16.00'), isNull);
+    });
+
+    test('format salah ditolak', () {
+      expect(JamBuka.pesanKesalahan('07:00-16:00'), isNotNull);
+      expect(JamBuka.pesanKesalahan(''), isNotNull);
+    });
+
+    test('jam atau menit tidak wajar ditolak', () {
+      expect(JamBuka.pesanKesalahan('24.00 - 16.00'), isNotNull);
+      expect(JamBuka.pesanKesalahan('07.60 - 16.00'), isNotNull);
+    });
+
+    test('jam buka sama dengan jam tutup ditolak', () {
+      expect(JamBuka.pesanKesalahan('10.00 - 10.00'), isNotNull);
+    });
+  });
 }
