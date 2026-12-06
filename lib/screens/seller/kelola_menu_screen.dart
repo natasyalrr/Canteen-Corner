@@ -10,6 +10,7 @@ import '../../theme/status_colors.dart';
 import '../../utils/format.dart';
 import '../../utils/menu_validator.dart';
 import '../../widgets/category_filter.dart';
+import '../../widgets/kartu_jam_buka.dart';
 import '../../widgets/menu_image.dart';
 import '../../widgets/menu_search.dart';
 import 'form_menu_screen.dart';
@@ -235,6 +236,8 @@ class _DaftarMenuState extends State<_DaftarMenu> {
                 total: semua.length,
                 tersedia: tersedia,
               ),
+              const SizedBox(height: 10),
+              KartuJamBuka(kantin: widget.kantin),
               const SizedBox(height: 14),
               MenuSearch(
                 controller: _searchController,
