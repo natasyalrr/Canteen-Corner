@@ -28,7 +28,11 @@ class _PolaPainter extends CustomPainter {
 
     final titik = Paint()..color = warna.withValues(alpha: 0.22);
     canvas.drawCircle(Offset(size.width * 0.62, size.height * 0.20), 4, titik);
-    canvas.drawCircle(Offset(size.width * 0.70, size.height * 0.34), 2.5, titik);
+    canvas.drawCircle(
+      Offset(size.width * 0.70, size.height * 0.34),
+      2.5,
+      titik,
+    );
     canvas.drawCircle(Offset(size.width * 0.18, size.height * 0.30), 3, titik);
   }
 
@@ -121,4 +125,85 @@ BoxDecoration dekorasiKartu({double radius = 16}) {
       ),
     ],
   );
+}
+
+/// Latar gradasi untuk AppBar (dipasang lewat [appBarCC]).
+class AppBarGradien extends StatelessWidget {
+  const AppBarGradien({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [AppColors.primary, AppColors.secondary],
+        ),
+      ),
+      child: CustomPaint(
+        painter: _PolaPainter(Colors.white),
+        child: SizedBox.expand(),
+      ),
+    );
+  }
+}
+
+/// AppBar seragam: gradasi biru dengan ornamen dan sudut bawah membulat.
+/// Parameternya sama dengan AppBar biasa untuk yang sering dipakai.
+/// Beri [lengkung] = 0 bila AppBar memuat TabBar.
+AppBar appBarCC({
+  Key? key,
+  Widget? title,
+  List<Widget>? actions,
+  Widget? leading,
+  PreferredSizeWidget? bottom,
+  bool automaticallyImplyLeading = true,
+  double lengkung = 18,
+}) {
+  return AppBar(
+    key: key,
+    title: title,
+    actions: actions,
+    leading: leading,
+    bottom: bottom,
+    automaticallyImplyLeading: automaticallyImplyLeading,
+    flexibleSpace: const AppBarGradien(),
+    clipBehavior: lengkung > 0 ? Clip.antiAlias : Clip.none,
+    shape: lengkung > 0
+        ? RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(lengkung),
+            ),
+          )
+        : null,
+  );
+}
+
+/// Judul seksi dengan garis oranye di kiri.
+class JudulSeksi extends StatelessWidget {
+  final String teks;
+
+  const JudulSeksi(this.teks, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 20,
+          decoration: BoxDecoration(
+            color: AppColors.cta,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          teks,
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
 }
