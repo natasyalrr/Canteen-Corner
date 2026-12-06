@@ -31,6 +31,8 @@ class OrderService {
     required String metodeBayar,
     required String tipePesanan,
     required String jamAmbil,
+    String buktiBayar = '',
+    String rincianBayar = '',
   }) async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) throw StateError('Pengguna belum login');
@@ -66,6 +68,8 @@ class OrderService {
       'expiresAt': tunai ? Timestamp.fromDate(now.add(durasiTunai)) : null,
       'createdAt': Timestamp.fromDate(now),
       'dikembalikan': false,
+      if (buktiBayar.isNotEmpty) 'buktiBayar': buktiBayar,
+      if (rincianBayar.isNotEmpty) 'rincianBayar': rincianBayar,
     };
 
     if (kantinPay) {

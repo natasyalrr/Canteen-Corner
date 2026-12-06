@@ -5,13 +5,17 @@ import 'package:flutter/material.dart';
 import '../../models/order_model.dart';
 import '../../services/cart_service.dart';
 import '../../services/order_service.dart';
+import '../../services/pemilih_gambar.dart';
 import '../../services/wallet_service.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/status_colors.dart';
 import '../../utils/format.dart';
+import '../../utils/info_bayar.dart';
 import '../../widgets/hiasan.dart';
 import '../order/pembayaran_hasil_screen.dart';
 import '../wallet/top_up_screen.dart';
+import '../../widgets/animasi.dart';
+import '../../widgets/panel_bayar.dart';
 
 class _Metode {
   final String kode;
@@ -39,21 +43,48 @@ class PembayaranScreen extends StatefulWidget {
 
 class _PembayaranScreenState extends State<PembayaranScreen> {
   static const _daftar = [
-    _Metode(PaymentMethod.kantinpay, 'KantinPay', 'Bayar dengan saldo kamu',
-        Icons.account_balance_wallet),
-    _Metode(PaymentMethod.qris, 'QRIS',
-        'Scan kode QR dengan aplikasi pembayaran apa pun', Icons.qr_code_2),
-    _Metode(PaymentMethod.ewallet, 'E-Wallet',
-        'GoPay, OVO, DANA, ShopeePay', Icons.account_balance_wallet_outlined),
-    _Metode(PaymentMethod.transfer, 'Transfer Bank',
-        'Virtual account bank', Icons.account_balance_outlined),
-    _Metode(PaymentMethod.tunai, 'Tunai',
-        'Bayar di kasir dalam 15 menit', Icons.payments_outlined),
+    _Metode(
+      PaymentMethod.kantinpay,
+      'KantinPay',
+      'Bayar dengan saldo kamu',
+      Icons.account_balance_wallet,
+    ),
+    _Metode(
+      PaymentMethod.qris,
+      'QRIS',
+      'Scan kode QR dengan aplikasi pembayaran apa pun',
+      Icons.qr_code_2,
+    ),
+    _Metode(
+      PaymentMethod.ewallet,
+      'E-Wallet',
+      'GoPay, OVO, DANA, ShopeePay (kirim ke nomor kami)',
+      Icons.account_balance_wallet_outlined,
+    ),
+    _Metode(
+      PaymentMethod.transfer,
+      'Transfer Bank',
+      'Transfer ke rekening BCA, BNI, BRI, atau Mandiri',
+      Icons.account_balance_outlined,
+    ),
+    _Metode(
+      PaymentMethod.tunai,
+      'Tunai',
+      'Bayar di kasir dalam 15 menit',
+      Icons.payments_outlined,
+    ),
   ];
 
   final _service = OrderService();
   String _metode = PaymentMethod.qris;
   bool _loading = false;
+
+  // Tujuan bank/e-wallet dan bukti bayar (QRIS, E-Wallet, Transfer).
+  String? _pilihanRekening;
+  GambarTerpilih? _bukti;
+  bool _memilihBukti = false;
+  final String _seedQr =
+      'CC${DateTime.now().millisecondsSinceEpoch}';
 
   // Saldo KantinPay terkini (null = belum termuat).
   int? _saldo;
@@ -77,6 +108,58 @@ class _PembayaranScreenState extends State<PembayaranScreen> {
 
   bool _saldoCukup(int total) => _saldo != null && _saldo! >= total;
 
+  bool get _perluBukti => InfoBayar.perluBukti(_metode);
+
+  /// Alasan tombol bayar belum aktif (null bila lengkap).
+  String? get _kekuranganBukti {
+    if (!_perluBukti) return null;
+    if (InfoBayar.perluPilihRekening(_metode) && _pilihanRekening == null) {
+      return _metode == PaymentMethod.ewallet
+          ? 'Pilih e-wallet tujuan dulu.'
+          : 'Pilih bank tujuan dulu.';
+    }
+    if (_bukti == null) return 'Unggah bukti pembayaran (JPG/PNG) dulu.';
+    return null;
+  }
+
+  void _gantiMetode(String kode) {
+    if (kode == _metode) return;
+    setState(() {
+      _metode = kode;
+      _pilihanRekening = null;
+      _bukti = null;
+    });
+  }
+
+  Future<void> _unggahBukti() async {
+    if (_memilihBukti) return;
+    setState(() => _memilihBukti = true);
+    try {
+      final g = await PemilihGambar.dariGaleri(
+        sisiMaks: 1000,
+        kualitas: 70,
+        byteMaks: 450 * 1024,
+      );
+      if (g != null && mounted) setState(() => _bukti = g);
+    } on GambarDitolak catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.pesan)));
+      }
+     } catch (e) {
+      debugPrint('Galeri gagal: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Tidak bisa membuka galeri, coba lagi'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _memilihBukti = false);
+    }
+  }
+
   Future<void> _bayar() async {
     final cart = CartService.instance;
     if (cart.isEmpty || cart.kantinId == null) return;
@@ -94,6 +177,11 @@ class _PembayaranScreenState extends State<PembayaranScreen> {
         metodeBayar: _metode,
         tipePesanan: widget.tipePesanan,
         jamAmbil: widget.jamAmbil,
+        buktiBayar: _perluBukti ? (_bukti?.dataUri ?? '') : '',
+        rincianBayar: _perluBukti
+            ? (InfoBayar.cari(_metode, _pilihanRekening)?.ringkas ??
+                  PaymentMethod.label(_metode))
+            : '',
       );
       cart.clear();
       if (!mounted) return;
@@ -110,9 +198,8 @@ class _PembayaranScreenState extends State<PembayaranScreen> {
       final pesan = e is StateError
           ? e.message
           : 'Gagal membuat pesanan, coba lagi';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(pesan)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(pesan)));
     }
   }
 
@@ -129,25 +216,52 @@ class _PembayaranScreenState extends State<PembayaranScreen> {
     final tunai = _metode == PaymentMethod.tunai;
     final batasTunai = DateTime.now().add(OrderService.durasiTunai);
     final saldoKurang = _pakaiKantinPay && _saldo != null && _saldo! < total;
-    final bisaBayar = !_loading && (!_pakaiKantinPay || _saldoCukup(total));
+    final bisaBayar =
+        !_loading &&
+        (!_pakaiKantinPay || _saldoCukup(total)) &&
+        _kekuranganBukti == null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Metode Pembayaran')),
+      appBar: appBarCC(title: const Text('Metode Pembayaran')),
       body: Column(
         children: [
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _ringkasanTotal(total),
+                MunculAnimasi(child: _ringkasanTotal(total)),
                 const SizedBox(height: 16),
                 const Text(
                   'Pilih metode pembayaran',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 12),
-                for (final m in _daftar) _kartuMetode(m),
+                for (var i = 0; i < _daftar.length; i++)
+                  MunculAnimasi(
+                    delay: MunculAnimasi.berurutan(i, selangMs: 70),
+                    child: _kartuMetode(_daftar[i]),
+                  ),
                 if (saldoKurang) _peringatanSaldo(total),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 280),
+                  curve: Curves.easeOut,
+                  alignment: Alignment.topCenter,
+                  child: _perluBukti
+                      ? PanelBayar(
+                          key: ValueKey(_metode),
+                          metode: _metode,
+                          total: total,
+                          seed: _seedQr,
+                          pilihan: _pilihanRekening,
+                          onPilih: (k) =>
+                              setState(() => _pilihanRekening = k),
+                          bukti: _bukti,
+                          memilihBukti: _memilihBukti,
+                          onUnggah: _unggahBukti,
+                          onHapusBukti: () => setState(() => _bukti = null),
+                        )
+                      : const SizedBox(width: double.infinity),
+                ),
                 if (tunai)
                   Container(
                     margin: const EdgeInsets.only(top: 4),
@@ -159,8 +273,10 @@ class _PembayaranScreenState extends State<PembayaranScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(Icons.info_outline,
-                            color: AppStatusColors.warning),
+                        const Icon(
+                          Icons.info_outline,
+                          color: AppStatusColors.warning,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
@@ -187,8 +303,9 @@ class _PembayaranScreenState extends State<PembayaranScreen> {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(20)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
+              ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.08),
@@ -199,7 +316,21 @@ class _PembayaranScreenState extends State<PembayaranScreen> {
             ),
             child: SafeArea(
               top: false,
-              child: ElevatedButton(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_kekuranganBukti != null && !_loading)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        _kekuranganBukti!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppStatusColors.warning,
+                        ),
+                      ),
+                    ),
+                  ElevatedButton(
                 onPressed: bisaBayar ? _bayar : null,
                 child: _loading
                     ? const SizedBox(
@@ -210,9 +341,11 @@ class _PembayaranScreenState extends State<PembayaranScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : Text(tunai
-                        ? 'Buat Pesanan'
-                        : 'Bayar ${formatRupiah(total)}'),
+                    : Text(
+                        tunai ? 'Buat Pesanan' : 'Bayar ${formatRupiah(total)}',
+                      ),
+              ),
+                ],
               ),
             ),
           ),
@@ -280,12 +413,12 @@ class _PembayaranScreenState extends State<PembayaranScreen> {
     final selected = _metode == m.kode;
     final keterangan = m.kode == PaymentMethod.kantinpay
         ? (_saldo == null
-            ? 'Memuat saldo...'
-            : 'Saldo kamu ${formatRupiah(_saldo!)}')
+              ? 'Memuat saldo...'
+              : 'Saldo kamu ${formatRupiah(_saldo!)}')
         : m.keterangan;
 
-    return GestureDetector(
-      onTap: _loading ? null : () => setState(() => _metode = m.kode),
+    return TekanSkala(
+      onTap: _loading ? null : () => _gantiMetode(m.kode),
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
@@ -314,7 +447,9 @@ class _PembayaranScreenState extends State<PembayaranScreen> {
                   Text(
                     m.judul,
                     style: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.bold),
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   Text(
                     keterangan,
