@@ -1,4 +1,5 @@
 import 'format.dart';
+import 'gambar_data.dart';
 
 /// Validasi form menu penjual (dipakai FormMenuScreen, diuji di test/).
 /// Setiap fungsi mengembalikan pesan error, atau null jika isian valid.
@@ -8,6 +9,10 @@ class MenuValidator {
   static const hargaMin = 500;
   static const hargaMax = 1000000;
   static const stokMax = 999;
+
+  /// Batas panjang teks foto hasil unggah (data URI) agar dokumen Firestore
+  /// tidak melewati 1 MB.
+  static const fotoUnggahMaxChar = 600000;
 
   static String? nama(String? v) {
     final t = (v ?? '').trim();
@@ -37,10 +42,16 @@ class MenuValidator {
     return null;
   }
 
-  /// Foto boleh kosong; jika diisi harus tautan http(s) atau aset aplikasi.
+  /// Foto boleh kosong; jika diisi harus tautan http(s), aset aplikasi,
+  /// atau foto hasil unggah dari galeri (data URI JPG/PNG).
   static String? fotoUrl(String? v) {
     final t = (v ?? '').trim();
     if (t.isEmpty) return null;
+    if (GambarData.adalahDataUri(t)) {
+      return t.length <= fotoUnggahMaxChar
+          ? null
+          : 'Foto terlalu besar, pilih foto lain';
+    }
     final ok = t.startsWith('http://') ||
         t.startsWith('https://') ||
         t.startsWith('assets/');
