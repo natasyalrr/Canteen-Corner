@@ -5,6 +5,7 @@ import '../../services/cart_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
 import 'pembayaran_screen.dart';
+import '../../widgets/hiasan.dart';
 
 /// Checkout: jenis pesanan (makan di tempat / dibawa pulang) dan jam ambil.
 class CheckoutScreen extends StatefulWidget {
@@ -25,20 +26,25 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   List<String> _buatSlotJam() {
     final t = DateTime.now().add(const Duration(minutes: 15));
     final menit = ((t.minute + 14) ~/ 15) * 15;
-    final awal = DateTime(t.year, t.month, t.day, t.hour)
-        .add(Duration(minutes: menit));
+    final awal = DateTime(
+      t.year,
+      t.month,
+      t.day,
+      t.hour,
+    ).add(Duration(minutes: menit));
     return [
-      for (var i = 0; i < 6; i++) formatJam(awal.add(Duration(minutes: 15 * i))),
+      for (var i = 0; i < 6; i++)
+        formatJam(awal.add(Duration(minutes: 15 * i))),
     ];
   }
 
   Widget _judul(String teks) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(
-          teks,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      teks,
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+    ),
+  );
 
   Widget _chip({
     required String label,
@@ -49,8 +55,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     return ChoiceChip(
       avatar: icon == null
           ? null
-          : Icon(icon,
-              size: 18, color: selected ? Colors.white : AppColors.primary),
+          : Icon(
+              icon,
+              size: 18,
+              color: selected ? Colors.white : AppColors.primary,
+            ),
       label: Text(label),
       selected: selected,
       showCheckmark: false,
@@ -70,7 +79,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Checkout')),
+      appBar: appBarCC(title: const Text('Checkout')),
       body: ListenableBuilder(
         listenable: CartService.instance,
         builder: (context, _) {
@@ -100,9 +109,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('${item.qty}x',
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.bold)),
+                                  Text(
+                                    '${item.qty}x',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Column(
@@ -171,8 +183,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                 decoration: const BoxDecoration(
                   color: Colors.white,
-                  borderRadius:
-                      BorderRadius.vertical(top: Radius.circular(20)),
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
                 ),
                 child: SafeArea(
                   top: false,

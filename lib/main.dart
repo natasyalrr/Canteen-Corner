@@ -9,6 +9,7 @@ import 'screens/home/home_screen.dart';
 import 'screens/seller/seller_home.dart';
 import 'services/auth_service.dart';
 import 'theme/app_theme.dart';
+import 'widgets/animasi.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -84,20 +85,45 @@ class _Memuat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircularProgressIndicator(),
-            if (tampilkanKeluar) ...[
-              const SizedBox(height: 16),
-              const Text('Menyiapkan akun...'),
-              TextButton(
-                onPressed: () => AuthService().logout(),
-                child: const Text('Keluar'),
+      body: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [AppColors.primary, AppColors.secondary],
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const DenyutLogo(),
+              const SizedBox(height: 20),
+              const Text(
+                'CanteenCorner',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
+              if (tampilkanKeluar) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'Menyiapkan akun...',
+                  style: TextStyle(color: Colors.white70),
+                ),
+                TextButton(
+                  onPressed: () => AuthService().logout(),
+                  child: const Text(
+                    'Keluar',
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

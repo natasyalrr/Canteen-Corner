@@ -5,6 +5,7 @@ import '../../services/wallet_service.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/hiasan.dart';
+import '../../widgets/animasi.dart';
 
 /// Top Up saldo KantinPay (simulasi, tanpa penyedia pembayaran sungguhan).
 class TopUpScreen extends StatefulWidget {
@@ -69,19 +70,19 @@ class _TopUpScreenState extends State<TopUpScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Top up gagal, coba lagi')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Top up gagal, coba lagi')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final valid = _nominal != null &&
-        WalletService.pesanKesalahanTopUp(_nominal) == null;
+    final valid =
+        _nominal != null && WalletService.pesanKesalahanTopUp(_nominal) == null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Top Up KantinPay')),
+      appBar: appBarCC(title: const Text('Top Up KantinPay')),
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
@@ -97,14 +98,19 @@ class _TopUpScreenState extends State<TopUpScreen> {
                 const SizedBox(height: 4),
                 StreamBuilder<int>(
                   stream: _saldoStream,
-                  builder: (context, snap) => Text(
-                    snap.hasData ? formatRupiah(snap.data!) : '...',
-                    style: const TextStyle(
+                  builder: (context, snap) {
+                    const gaya = TextStyle(
                       color: Colors.white,
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                    );
+                    if (!snap.hasData) return const Text('...', style: gaya);
+                    return AngkaBerjalan(
+                      nilai: snap.data!,
+                      format: formatRupiah,
+                      style: gaya,
+                    );
+                  },
                 ),
               ],
             ),
@@ -175,9 +181,11 @@ class _TopUpScreenState extends State<TopUpScreen> {
                             color: Colors.white,
                           ),
                         )
-                      : Text(valid
-                          ? 'Top Up ${formatRupiah(_nominal!)}'
-                          : 'Top Up'),
+                      : Text(
+                          valid
+                              ? 'Top Up ${formatRupiah(_nominal!)}'
+                              : 'Top Up',
+                        ),
                 ),
                 const SizedBox(height: 12),
                 const Text(

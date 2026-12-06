@@ -9,6 +9,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/hiasan.dart';
 import '../../widgets/kartu_saldo.dart';
 import '../wallet/top_up_screen.dart';
+import '../../widgets/animasi.dart';
 
 /// Isi tab "Profil" (mahasiswa) dan tab "Profil" (penjual):
 /// data pengguna dari `users/{uid}`, kartu saldo KantinPay (khusus
@@ -78,18 +79,22 @@ class ProfilView extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
               child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 48,
-                    backgroundColor: Colors.white,
+                  MunculAnimasi(
+                    skalaAwal: 0.5,
+                    geser: 0,
                     child: CircleAvatar(
-                      radius: 43,
-                      backgroundColor: AppColors.cta,
-                      child: Text(
-                        inisial,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 36,
-                          fontWeight: FontWeight.bold,
+                      radius: 48,
+                      backgroundColor: Colors.white,
+                      child: CircleAvatar(
+                        radius: 43,
+                        backgroundColor: AppColors.cta,
+                        child: Text(
+                          inisial,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 36,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
@@ -105,8 +110,10 @@ class ProfilView extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.22),
                       borderRadius: BorderRadius.circular(12),
@@ -128,9 +135,7 @@ class ProfilView extends StatelessWidget {
                       saldo: WalletService.saldoDari(data),
                       onTopUp: () => Navigator.push(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const TopUpScreen(),
-                        ),
+                        MaterialPageRoute(builder: (_) => const TopUpScreen()),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -175,42 +180,44 @@ class _Baris extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: dekorasiKartu(),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.4),
-              borderRadius: BorderRadius.circular(12),
+    return MunculAnimasi(
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: dekorasiKartu(),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: AppColors.accent.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(ikon, color: AppColors.primary, size: 20),
             ),
-            child: Icon(ikon, color: AppColors.primary, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: const TextStyle(fontSize: 12, color: Colors.black54),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  isi,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(fontSize: 12, color: Colors.black54),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    isi,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

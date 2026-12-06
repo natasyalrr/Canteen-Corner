@@ -8,6 +8,7 @@ import '../../services/menu_service.dart';
 import '../../services/order_service.dart';
 import '../../services/review_service.dart';
 import '../../services/report_service.dart';
+import '../../widgets/hiasan.dart';
 
 class SellerReportScreen extends StatefulWidget {
   const SellerReportScreen({super.key});
@@ -316,7 +317,7 @@ class _SellerReportScreenState extends State<SellerReportScreen> {
 
         if (kantin == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Laporan')),
+            appBar: appBarCC(title: const Text('Laporan')),
             body: const Center(
               child: Text('Akun penjual belum terhubung dengan kantin.'),
             ),
@@ -325,11 +326,7 @@ class _SellerReportScreenState extends State<SellerReportScreen> {
 
         return Scaffold(
           backgroundColor: backgroundColor,
-          appBar: AppBar(
-            title: Text('Laporan - ${kantin.nama}'),
-            backgroundColor: primaryColor,
-            foregroundColor: Colors.white,
-          ),
+          appBar: appBarCC(title: Text('Laporan - ${kantin.nama}')),
           body: StreamBuilder<List<OrderModel>>(
             stream: _orderService.streamPesananMasuk(kantin.id),
             builder: (context, orderSnapshot) {

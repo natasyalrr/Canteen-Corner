@@ -9,6 +9,7 @@ import '../../theme/status_colors.dart';
 import '../../utils/format.dart';
 import '../../utils/struk_teks.dart';
 import '../../widgets/bintang_rating.dart';
+import '../../widgets/hiasan.dart';
 
 /// Ulasan pesanan: form rating bintang dan komentar. Kalau pesanan sudah
 /// diulas, layar menampilkan ulasan yang sudah dikirim (tidak bisa diubah).
@@ -23,8 +24,9 @@ class UlasanScreen extends StatefulWidget {
 
 class _UlasanScreenState extends State<UlasanScreen> {
   final _service = ReviewService();
-  late final Stream<UlasanModel?> _stream =
-      _service.streamUlasanPesanan(widget.order.id);
+  late final Stream<UlasanModel?> _stream = _service.streamUlasanPesanan(
+    widget.order.id,
+  );
   final _komentar = TextEditingController();
 
   int _rating = 0;
@@ -82,7 +84,7 @@ class _UlasanScreenState extends State<UlasanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ulasan Pesanan')),
+      appBar: appBarCC(title: const Text('Ulasan Pesanan')),
       body: StreamBuilder<UlasanModel?>(
         stream: _stream,
         builder: (context, snap) {
@@ -101,8 +103,10 @@ class _UlasanScreenState extends State<UlasanScreen> {
               if (ulasan != null)
                 _UlasanTerkirim(ulasan: ulasan)
               else if (!bisaDiulas(widget.order))
-                const _Info('Ulasan hanya bisa diberikan untuk pesanan '
-                    'yang sudah selesai.')
+                const _Info(
+                  'Ulasan hanya bisa diberikan untuk pesanan '
+                  'yang sudah selesai.',
+                )
               else
                 ..._form(),
             ],

@@ -8,6 +8,7 @@ import '../../widgets/aksi_struk_ulasan.dart';
 import '../../widgets/status_chip.dart';
 import '../menu/menu_screen.dart';
 import 'status_pesanan_screen.dart';
+import '../../widgets/animasi.dart';
 
 /// Tab "Pesanan" di bottom navigation: pesanan aktif + riwayat pesanan.
 class RiwayatPesananView extends StatefulWidget {
@@ -18,8 +19,8 @@ class RiwayatPesananView extends StatefulWidget {
 }
 
 class _RiwayatPesananViewState extends State<RiwayatPesananView> {
-  late final Stream<List<OrderModel>> _stream =
-      OrderService().streamPesananSaya();
+  late final Stream<List<OrderModel>> _stream = OrderService()
+      .streamPesananSaya();
 
   @override
   Widget build(BuildContext context) {
@@ -44,12 +45,12 @@ class _RiwayatPesananViewState extends State<RiwayatPesananView> {
           children: [
             if (aktif.isNotEmpty) ...[
               const _Judul('Pesanan Aktif'),
-              for (final o in aktif) _OrderCard(order: o),
+              for (final o in aktif) MunculAnimasi(child: _OrderCard(order: o)),
               const SizedBox(height: 8),
             ],
             if (lalu.isNotEmpty) ...[
               const _Judul('Riwayat Pesanan'),
-              for (final o in lalu) _OrderCard(order: o),
+              for (final o in lalu) MunculAnimasi(child: _OrderCard(order: o)),
             ],
           ],
         );
@@ -86,8 +87,7 @@ class _RiwayatKosong extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.receipt_long_outlined,
-                size: 72, color: AppColors.accent),
+            const IkonKosong(ikon: Icons.receipt_long_outlined),
             const SizedBox(height: 12),
             const Text(
               'Belum ada pesanan',
@@ -126,9 +126,7 @@ class _OrderCard extends StatelessWidget {
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(
-          builder: (_) => StatusPesananScreen(orderId: o.id),
-        ),
+        MaterialPageRoute(builder: (_) => StatusPesananScreen(orderId: o.id)),
       ),
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
@@ -165,8 +163,10 @@ class _OrderCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('${o.jumlahItem} item',
-                    style: const TextStyle(color: Colors.grey)),
+                Text(
+                  '${o.jumlahItem} item',
+                  style: const TextStyle(color: Colors.grey),
+                ),
                 Text(
                   formatRupiah(o.total),
                   style: const TextStyle(

@@ -4,6 +4,7 @@ import '../profile/profil_view.dart';
 import 'kelola_menu_screen.dart';
 import 'seller_orders_screen.dart';
 import 'seller_report_screen.dart';
+import '../../widgets/hiasan.dart';
 
 /// Beranda penjual: bottom navigation dengan tiga tab
 /// Pesanan Masuk (Anisa), Kelola Menu (Zukhrufa), dan Profil.
@@ -29,7 +30,7 @@ class _SellerHomeState extends State<SellerHome> {
           const SellerReportScreen(),
           const KelolaMenuScreen(),
           Scaffold(
-            appBar: AppBar(title: const Text('Profil')),
+            appBar: appBarCC(title: const Text('Profil')),
             body: const ProfilView(),
           ),
         ],

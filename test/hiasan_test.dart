@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget bungkus(Widget child) => MaterialApp(
-      theme: AppTheme.light,
-      home: Scaffold(body: child),
-    );
+  theme: AppTheme.light,
+  home: Scaffold(body: child),
+);
 
 void main() {
   testWidgets('HeaderMelengkung menampilkan isinya', (tester) async {
@@ -33,11 +33,10 @@ void main() {
     var ditekan = false;
     await tester.pumpWidget(
       bungkus(
-        Center(
-          child: KartuSaldo(saldo: 20000, onTopUp: () => ditekan = true),
-        ),
+        Center(child: KartuSaldo(saldo: 20000, onTopUp: () => ditekan = true)),
       ),
     );
+    await tester.pumpAndSettle();
     expect(find.text('Rp 20.000'), findsOneWidget);
     await tester.tap(find.text('Top Up'));
     expect(ditekan, isTrue);

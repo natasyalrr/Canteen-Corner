@@ -7,6 +7,8 @@ import '../../theme/status_colors.dart';
 import '../../utils/format.dart';
 import '../../widgets/expiry_countdown.dart';
 import 'status_pesanan_screen.dart';
+import '../../widgets/hiasan.dart';
+import '../../widgets/animasi.dart';
 
 /// Pembayaran Berhasil / Menunggu Pembayaran Tunai / Kedaluwarsa.
 class PembayaranHasilScreen extends StatefulWidget {
@@ -20,19 +22,21 @@ class PembayaranHasilScreen extends StatefulWidget {
 
 class _PembayaranHasilScreenState extends State<PembayaranHasilScreen> {
   final _service = OrderService();
-  late final Stream<OrderModel?> _stream =
-      _service.streamPesanan(widget.orderId);
-
+  late final Stream<OrderModel?> _stream = _service.streamPesanan(
+    widget.orderId,
+  );
 
   ({IconData ikon, Color warna, String judul, String isi}) _tampilan(
-      OrderModel o) {
+    OrderModel o,
+  ) {
     switch (o.statusTampil) {
       case OrderStatus.kedaluwarsa:
         return (
           ikon: Icons.timer_off_outlined,
           warna: AppStatusColors.danger,
           judul: 'Pesanan Kedaluwarsa',
-          isi: 'Batas waktu pembayaran tunai sudah habis. '
+          isi:
+              'Batas waktu pembayaran tunai sudah habis. '
               'Silakan buat pesanan baru.',
         );
       case OrderStatus.dibatalkan:
@@ -81,7 +85,7 @@ class _PembayaranHasilScreenState extends State<PembayaranHasilScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: appBarCC(
         title: const Text('Pembayaran'),
         automaticallyImplyLeading: false,
       ),
@@ -103,7 +107,9 @@ class _PembayaranHasilScreenState extends State<PembayaranHasilScreen> {
             padding: const EdgeInsets.all(24),
             children: [
               const SizedBox(height: 16),
-              Icon(t.ikon, size: 96, color: t.warna),
+              Center(
+                child: IkonLetup(ikon: t.ikon, warna: t.warna),
+              ),
               const SizedBox(height: 12),
               Text(
                 t.judul,
@@ -135,8 +141,10 @@ class _PembayaranHasilScreenState extends State<PembayaranHasilScreen> {
                 ),
                 child: Column(
                   children: [
-                    const Text('Kode Pesanan',
-                        style: TextStyle(color: Colors.grey)),
+                    const Text(
+                      'Kode Pesanan',
+                      style: TextStyle(color: Colors.grey),
+                    ),
                     Text(
                       o.kodePesanan,
                       style: const TextStyle(

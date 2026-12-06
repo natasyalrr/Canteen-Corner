@@ -19,6 +19,7 @@ import '../menu/menu_screen.dart';
 import '../order/riwayat_pesanan_view.dart';
 import '../profile/profil_view.dart';
 import '../wallet/top_up_screen.dart';
+import '../../widgets/animasi.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -42,17 +43,17 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   // Data kantin dari Firestore (koleksi `kantins`).
-  late final Stream<List<KantinModel>> _kantinStream =
-      MenuService().streamKantins();
+  late final Stream<List<KantinModel>> _kantinStream = MenuService()
+      .streamKantins();
 
   // Dokumen pengguna: nama untuk sapaan dan saldo KantinPay.
   late final Stream<DocumentSnapshot<Map<String, dynamic>>>? _userStream =
       FirebaseAuth.instance.currentUser == null
-          ? null
-          : FirebaseFirestore.instance
-              .collection('users')
-              .doc(FirebaseAuth.instance.currentUser!.uid)
-              .snapshots();
+      ? null
+      : FirebaseFirestore.instance
+            .collection('users')
+            .doc(FirebaseAuth.instance.currentUser!.uid)
+            .snapshots();
 
   @override
   void initState() {
@@ -130,7 +131,15 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Center(child: Text('Belum ada kantin yang terdaftar')),
           );
         }
-        return Column(children: kantins.map(_buildKantinCard).toList());
+        return Column(
+          children: [
+            for (var i = 0; i < kantins.length; i++)
+              MunculAnimasi(
+                delay: MunculAnimasi.berurutan(i),
+                child: _buildKantinCard(kantins[i]),
+              ),
+          ],
+        );
       },
     );
   }
@@ -146,7 +155,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _sapaanDanSaldo(),
+              MunculAnimasi(child: _sapaanDanSaldo()),
               const SizedBox(height: 18),
               TextField(
                 textInputAction: TextInputAction.search,
@@ -226,8 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildKantinCard(KantinModel k) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return TekanSkala(
       onTap: () => Navigator.push(
         context,
         MaterialPageRoute(
@@ -302,10 +310,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: Colors.black54,
                         ),
                         const SizedBox(width: 2),
-                        Text(
-                          k.jamBuka,
-                          style: const TextStyle(fontSize: 13),
-                        ),
+                        Text(k.jamBuka, style: const TextStyle(fontSize: 13)),
                       ],
                     ),
                   ],
@@ -351,23 +356,29 @@ class _HomeScreenState extends State<HomeScreen> {
       0 => _buildHome(),
       1 => const RiwayatPesananView(),
       2 => KeranjangView(
-          onLihatMenu: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const MenuScreen()),
-          ),
+        onLihatMenu: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const MenuScreen()),
         ),
+      ),
       _ => const ProfilView(),
     };
 
     return Scaffold(
       // Tab Beranda memakai header sendiri, jadi tanpa AppBar.
-      appBar: _navIndex == 0 ? null : AppBar(title: Text(titles[_navIndex])),
-      body: _navIndex == 0
-          ? AnnotatedRegion<SystemUiOverlayStyle>(
-              value: SystemUiOverlayStyle.light,
-              child: isi,
-            )
-          : isi,
+      appBar: _navIndex == 0 ? null : appBarCC(title: Text(titles[_navIndex])),
+      body: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 250),
+        child: KeyedSubtree(
+          key: ValueKey(_navIndex),
+          child: _navIndex == 0
+              ? AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: SystemUiOverlayStyle.light,
+                  child: isi,
+                )
+              : isi,
+        ),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _navIndex,
         onDestinationSelected: (i) => setState(() => _navIndex = i),

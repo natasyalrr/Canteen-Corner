@@ -9,6 +9,7 @@ import '../../widgets/cart_icon_button.dart';
 import '../../widgets/menu_image.dart';
 import '../../widgets/qty_stepper.dart';
 import '../cart/keranjang_screen.dart';
+import '../../widgets/hiasan.dart';
 
 /// Detail satu menu: foto, harga, deskripsi, jumlah, dan catatan.
 class DetailMenuScreen extends StatefulWidget {
@@ -69,7 +70,7 @@ class _DetailMenuScreenState extends State<DetailMenuScreen> {
     final bisa = menu.bisaDipesan;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: appBarCC(
         title: const Text('Detail Menu'),
         actions: const [CartIconButton()],
       ),
@@ -81,7 +82,11 @@ class _DetailMenuScreenState extends State<DetailMenuScreen> {
             child: SizedBox(
               height: 220,
               width: double.infinity,
-              child: MenuImage(url: menu.fotoUrl, iconSize: 64),
+              child: MenuImage(
+                url: menu.fotoUrl,
+                iconSize: 64,
+                kategori: menu.kategori,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -100,8 +105,10 @@ class _DetailMenuScreenState extends State<DetailMenuScreen> {
               ),
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.accent.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(12),
@@ -142,8 +149,9 @@ class _DetailMenuScreenState extends State<DetailMenuScreen> {
                 bisa ? 'Tersedia' : 'Habis',
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color:
-                      bisa ? AppStatusColors.success : AppStatusColors.danger,
+                  color: bisa
+                      ? AppStatusColors.success
+                      : AppStatusColors.danger,
                 ),
               ),
             ],
