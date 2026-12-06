@@ -8,11 +8,15 @@ Pemesanan di kantin kampus masih banyak dilakukan manual, sehingga muncul antrea
 
 ## ✨ Fitur
 
+**Tampilan:** palet biru-oranye dengan header bergradasi dan ornamen lingkaran di semua halaman, kartu berbayang, placeholder menu per kategori, serta animasi ringan (kartu muncul berurutan, tekan-skala, saldo berhitung, ikon pembayaran meletup, layar pemuatan berlogo).
+
 **Mahasiswa**
 - Login dan registrasi (Firebase Authentication) dengan peran mahasiswa atau penjual.
 - Katalog kantin dan menu: foto, harga, kategori, ketersediaan, pencarian, dan filter.
 - Keranjang dengan catatan per item, pilihan makan di tempat atau dibawa pulang, dan jam ambil.
 - Pembayaran: **KantinPay**, QRIS, e-wallet, transfer bank, dan tunai (batas waktu 15 menit). Pembayaran bersifat simulasi.
+- QRIS menampilkan kode QR contoh, sedangkan e-wallet dan transfer bank menampilkan nomor rekening contoh (palsu, bisa disalin). Selain Tunai dan KantinPay, mahasiswa wajib mengunggah **bukti pembayaran** (JPG/PNG) dari galeri; penjual melihatnya lewat tombol *Lihat Bukti Pembayaran* di Pesanan Masuk.
+- Penjual mengunggah **foto menu** langsung dari galeri HP (Kelola Menu, Tambah/Ubah, *Pilih dari Galeri*). Foto otomatis dikecilkan lalu disimpan di Firestore, jadi tidak perlu Firebase Storage dan tetap tampil di APK.
 - **KantinPay:** saldo tampil di Profil dan Beranda, **Top Up** (Rp 10.000 sampai Rp 500.000, simulasi), pembayaran dengan saldo, peringatan saat saldo kurang, dan pengembalian saldo otomatis untuk pesanan yang dibatalkan.
 - Status pesanan real-time (Menunggu Bayar, Dibayar, Diproses, Siap Diambil, Selesai, atau Dibatalkan/Kedaluwarsa) dan riwayat pesanan.
 - E-Receipt (struk) dan ulasan pesanan.
@@ -86,6 +90,16 @@ Cara memasang APK: unduh `app-release.apk` dari halaman rilis, buka di HP Androi
 
 Koleksi `kantins` dan `menus` diisi lewat skrip di folder [`tool/`](tool/README.md). Langkah lengkapnya ada di `tool/README.md`.
 
+## 🖼️ Foto Menu dan Bukti Pembayaran
+
+| Fitur | Cara kerja |
+| --- | --- |
+| Foto menu | Penjual membuka Kelola Menu, Ubah, lalu *Pilih dari Galeri* (atau tempel tautan http(s)/`assets/...`). Format JPG/PNG, dikecilkan maksimal 800 px, disimpan sebagai teks base64 di field `fotoUrl`. |
+| Bukti pembayaran | Dipilih mahasiswa di layar Metode Pembayaran (QRIS, E-Wallet, Transfer Bank). Disimpan di field `buktiBayar` pada dokumen `orders`, beserta tujuan bayar di `rincianBayar`. |
+| Paket | Memakai paket `image_picker`; jalankan `flutter pub get` setelah menarik perubahan ini. |
+
+Nomor rekening, e-wallet, dan kode QR hanya contoh untuk simulasi.
+
 ## 🧪 Pengujian
 
 ```bash
@@ -139,6 +153,8 @@ Semua gambar disimpan di `docs/screenshots/`.
 | E-Receipt (salin dan unduh PDF) | ![E-Receipt (salin dan unduh PDF)](docs/screenshots/16-e-receipt.png) |
 | Ulasan Pesanan | ![Ulasan Pesanan](docs/screenshots/17-ulasan-form.png) |
 | Ulasan Terkirim | ![Ulasan Terkirim](docs/screenshots/18-ulasan-terkirim.png) |
+| Pesanan Kedaluwarsa (tunai lewat 15 menit) | ![Pesanan Kedaluwarsa](docs/screenshots/30-pesanan-kedaluwarsa.png) |
+| KantinPay: saldo tidak cukup | ![Saldo tidak cukup](docs/screenshots/31-saldo-tidak-cukup.png) |
 
 ### Penjual
 

@@ -141,6 +141,12 @@ class OrderModel {
   final DateTime createdAt;
   final bool dikembalikan;
 
+  /// Bukti pembayaran (data URI JPG/PNG) untuk QRIS, E-Wallet, dan Transfer.
+  final String buktiBayar;
+
+  /// Tujuan pembayaran yang dipilih, mis. "BCA 8277 0012 3456".
+  final String rincianBayar;
+
   const OrderModel({
     required this.id,
     required this.userId,
@@ -157,6 +163,8 @@ class OrderModel {
     required this.expiresAt,
     required this.createdAt,
     this.dikembalikan = false,
+    this.buktiBayar = '',
+    this.rincianBayar = '',
   });
 
   static DateTime? _ts(dynamic v) => v is Timestamp ? v.toDate() : null;
@@ -181,6 +189,8 @@ class OrderModel {
       expiresAt: _ts(d['expiresAt']),
       createdAt: _ts(d['createdAt']) ?? DateTime.now(),
       dikembalikan: d['dikembalikan'] == true,
+      buktiBayar: (d['buktiBayar'] as String?) ?? '',
+      rincianBayar: (d['rincianBayar'] as String?) ?? '',
     );
   }
 
@@ -201,6 +211,8 @@ class OrderModel {
   /// Status yang ditampilkan ke pengguna (memperhitungkan kedaluwarsa).
   String get statusTampil =>
       isExpiredNow ? OrderStatus.kedaluwarsa : statusOrder;
+
+  bool get punyaBukti => buktiBayar.isNotEmpty;
 
   bool get perluRefund =>
       metodeBayar == PaymentMethod.kantinpay &&

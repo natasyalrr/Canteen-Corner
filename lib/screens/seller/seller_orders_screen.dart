@@ -5,6 +5,8 @@ import '../../models/kantin_model.dart';
 import '../../models/order_model.dart';
 import '../../services/menu_service.dart';
 import '../../services/order_service.dart';
+import '../../widgets/hiasan.dart';
+import '../../widgets/panel_bayar.dart';
 
 class SellerOrdersScreen extends StatefulWidget {
   const SellerOrdersScreen({super.key});
@@ -159,7 +161,7 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
 
         if (kantin == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Pesanan Masuk')),
+            appBar: appBarCC(title: const Text('Pesanan Masuk')),
             body: const Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
@@ -184,9 +186,8 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
       length: 4,
       child: Scaffold(
         backgroundColor: const Color(0xFFEDE7E3),
-        appBar: AppBar(
-          backgroundColor: primaryColor,
-          foregroundColor: Colors.white,
+        appBar: appBarCC(
+          lengkung: 0,
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -390,6 +391,18 @@ class _SellerOrdersScreenState extends State<SellerOrdersScreen> {
             Text('Tipe pesanan: ${TipePesanan.label(pesanan.tipePesanan)}'),
 
             Text('Jam ambil: ${pesanan.jamAmbil}'),
+
+            if (pesanan.rincianBayar.isNotEmpty)
+              Text('Tujuan bayar: ${pesanan.rincianBayar}'),
+
+            if (pesanan.punyaBukti) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => lihatBuktiBayar(context, pesanan.buktiBayar),
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                label: const Text('Lihat Bukti Pembayaran'),
+              ),
+            ],
 
             if (aksi != null) ...[const SizedBox(height: 16), aksi],
             if (_pesananDiproses.contains(pesanan.id)) ...[
