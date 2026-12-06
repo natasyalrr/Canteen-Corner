@@ -8,6 +8,8 @@ import '../../utils/format.dart';
 import '../../widgets/menu_image.dart';
 import '../../widgets/qty_stepper.dart';
 import 'checkout_screen.dart';
+import '../../widgets/hiasan.dart';
+import '../../widgets/animasi.dart';
 
 /// Layar Keranjang berdiri sendiri (dibuka dari ikon keranjang / snackbar).
 class KeranjangScreen extends StatelessWidget {
@@ -16,7 +18,7 @@ class KeranjangScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Keranjang')),
+      appBar: appBarCC(title: const Text('Keranjang')),
       // Keranjang kosong -> kembali ke layar menu yang membukanya.
       body: KeranjangView(onLihatMenu: () => Navigator.pop(context)),
     );
@@ -88,7 +90,11 @@ class KeranjangView extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  for (final item in cart.items) _CartItemCard(item: item),
+                  for (var i = 0; i < cart.items.length; i++)
+                    MunculAnimasi(
+                      delay: MunculAnimasi.berurutan(i),
+                      child: _CartItemCard(item: cart.items[i]),
+                    ),
                 ],
               ),
             ),
@@ -113,8 +119,7 @@ class _KeranjangKosong extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.shopping_cart_outlined,
-                size: 72, color: AppColors.accent),
+            const IkonKosong(ikon: Icons.shopping_cart_outlined),
             const SizedBox(height: 12),
             const Text(
               'Keranjang masih kosong',
@@ -172,7 +177,11 @@ class _CartItemCard extends StatelessWidget {
             child: SizedBox(
               width: 72,
               height: 72,
-              child: MenuImage(url: item.menu.fotoUrl, iconSize: 30),
+              child: MenuImage(
+                url: item.menu.fotoUrl,
+                iconSize: 30,
+                kategori: item.menu.kategori,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -200,8 +209,11 @@ class _CartItemCard extends StatelessWidget {
                   onTap: () => _editCatatan(context),
                   child: Row(
                     children: [
-                      const Icon(Icons.edit_note,
-                          size: 18, color: AppColors.secondary),
+                      const Icon(
+                        Icons.edit_note,
+                        size: 18,
+                        color: AppColors.secondary,
+                      ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
@@ -213,8 +225,9 @@ class _CartItemCard extends StatelessWidget {
                             color: adaCatatan
                                 ? Colors.black87
                                 : AppColors.secondary,
-                            fontStyle:
-                                adaCatatan ? FontStyle.italic : FontStyle.normal,
+                            fontStyle: adaCatatan
+                                ? FontStyle.italic
+                                : FontStyle.normal,
                           ),
                         ),
                       ),
@@ -258,8 +271,9 @@ class _CatatanDialog extends StatefulWidget {
 }
 
 class _CatatanDialogState extends State<_CatatanDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.awal);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.awal,
+  );
 
   @override
   void dispose() {

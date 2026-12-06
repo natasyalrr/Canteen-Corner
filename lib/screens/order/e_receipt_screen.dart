@@ -8,6 +8,7 @@ import '../../theme/status_colors.dart';
 import '../../utils/format.dart';
 import '../../utils/struk_pdf.dart';
 import '../../utils/struk_teks.dart';
+import '../../widgets/hiasan.dart';
 
 /// E-Receipt: struk digital pesanan yang sudah dibayar.
 class EReceiptScreen extends StatelessWidget {
@@ -18,9 +19,8 @@ class EReceiptScreen extends StatelessWidget {
   Future<void> _salin(BuildContext context) async {
     await Clipboard.setData(ClipboardData(text: buatTeksStruk(order)));
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Struk berhasil disalin')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Struk berhasil disalin')));
   }
 
   /// Membuat PDF struk lalu mengunduhnya (Chrome: file terunduh,
@@ -40,7 +40,7 @@ class EReceiptScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('E-Receipt')),
+      appBar: appBarCC(title: const Text('E-Receipt')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -102,7 +102,11 @@ class _Kepala extends StatelessWidget {
               color: AppColors.primary,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.check_rounded, color: Colors.white, size: 34),
+            child: const Icon(
+              Icons.check_rounded,
+              color: Colors.white,
+              size: 34,
+            ),
           ),
           const SizedBox(height: 12),
           const Text(
@@ -237,8 +241,8 @@ class _Badan extends StatelessWidget {
     final warna = s == PaymentStatus.lunas
         ? AppStatusColors.success
         : s == PaymentStatus.belumBayar
-            ? AppStatusColors.warning
-            : AppStatusColors.danger;
+        ? AppStatusColors.warning
+        : AppStatusColors.danger;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(

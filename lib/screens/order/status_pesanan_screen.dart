@@ -8,6 +8,7 @@ import '../../utils/format.dart';
 import '../../widgets/aksi_struk_ulasan.dart';
 import '../../widgets/expiry_countdown.dart';
 import '../../widgets/status_chip.dart';
+import '../../widgets/hiasan.dart';
 
 /// Status Antrean: kode pesanan, tahapan pesanan real-time, dan rincian.
 class StatusPesananScreen extends StatefulWidget {
@@ -21,8 +22,9 @@ class StatusPesananScreen extends StatefulWidget {
 
 class _StatusPesananScreenState extends State<StatusPesananScreen> {
   final _service = OrderService();
-  late final Stream<OrderModel?> _stream =
-      _service.streamPesanan(widget.orderId);
+  late final Stream<OrderModel?> _stream = _service.streamPesanan(
+    widget.orderId,
+  );
 
   Future<void> _batalkan() async {
     final yakin = await showDialog<bool>(
@@ -48,7 +50,7 @@ class _StatusPesananScreenState extends State<StatusPesananScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Status Pesanan')),
+      appBar: appBarCC(title: const Text('Status Pesanan')),
       body: StreamBuilder<OrderModel?>(
         stream: _stream,
         builder: (context, snap) {
@@ -131,8 +133,7 @@ class _KodeCard extends StatelessWidget {
       ),
       child: Column(
         children: [
-          const Text('Nomor Antrean',
-              style: TextStyle(color: Colors.white70)),
+          const Text('Nomor Antrean', style: TextStyle(color: Colors.white70)),
           const SizedBox(height: 4),
           Text(
             order.kodePesanan,
@@ -302,8 +303,10 @@ class _DetailCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${item.qty}x',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text(
+                    '${item.qty}x',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -330,8 +333,10 @@ class _DetailCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Total',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              const Text(
+                'Total',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
               Text(
                 formatRupiah(o.total),
                 style: const TextStyle(

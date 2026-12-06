@@ -11,6 +11,8 @@ import '../../widgets/category_filter.dart';
 import '../../widgets/menu_card.dart';
 import '../../widgets/menu_search.dart';
 import 'detail_menu_screen.dart';
+import '../../widgets/hiasan.dart';
+import '../../widgets/animasi.dart';
 
 /// Katalog menu: pencarian, filter kategori, harga, dan kantin.
 class MenuScreen extends StatefulWidget {
@@ -20,11 +22,7 @@ class MenuScreen extends StatefulWidget {
   /// Dari kolom cari di Beranda.
   final String initialQuery;
 
-  const MenuScreen({
-    super.key,
-    this.initialKantinNama,
-    this.initialQuery = '',
-  });
+  const MenuScreen({super.key, this.initialKantinNama, this.initialQuery = ''});
 
   @override
   State<MenuScreen> createState() => _MenuScreenState();
@@ -72,16 +70,22 @@ class _MenuScreenState extends State<MenuScreen> {
     });
   }
 
-  List<MenuModel> _saring(List<MenuModel> menus, Map<String, String> namaKantin) {
+  List<MenuModel> _saring(
+    List<MenuModel> menus,
+    Map<String, String> namaKantin,
+  ) {
     final q = _query.trim().toLowerCase();
     return menus.where((m) {
       final kantin = namaKantin[m.kantinId] ?? '';
-      final cocokCari = q.isEmpty ||
+      final cocokCari =
+          q.isEmpty ||
           m.nama.toLowerCase().contains(q) ||
           kantin.toLowerCase().contains(q);
       final cocokKategori = _kategori == 'Semua' || m.kategori == _kategori;
-      final cocokKantin = _kantinFilter == _semuaKantin || kantin == _kantinFilter;
-      final cocokHarga = m.harga >= _harga.start &&
+      final cocokKantin =
+          _kantinFilter == _semuaKantin || kantin == _kantinFilter;
+      final cocokHarga =
+          m.harga >= _harga.start &&
           (m.harga <= _harga.end || _harga.end >= _hargaMax);
       return cocokCari && cocokKategori && cocokKantin && cocokHarga;
     }).toList();
@@ -208,7 +212,7 @@ class _MenuScreenState extends State<MenuScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: appBarCC(
         title: const Text(
           'Menu Kantin',
           style: TextStyle(fontWeight: FontWeight.bold),
@@ -315,7 +319,7 @@ class _MenuScreenState extends State<MenuScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.search_off, size: 60, color: Colors.grey),
+                        IkonKosong(ikon: Icons.search_off),
                         SizedBox(height: 10),
                         Text(
                           'Menu tidak ditemukan',
@@ -329,19 +333,22 @@ class _MenuScreenState extends State<MenuScreen> {
                     itemCount: tampil.length,
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 220,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      mainAxisExtent: 244,
-                    ),
+                          maxCrossAxisExtent: 220,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          mainAxisExtent: 244,
+                        ),
                     itemBuilder: (context, i) {
                       final menu = tampil[i];
                       final kantin = namaKantin[menu.kantinId] ?? 'Kantin';
-                      return MenuCard(
-                        menu: menu,
-                        kantinNama: kantin,
-                        onTap: () => _bukaDetail(menu, kantin),
-                        onAdd: () => _tambahCepat(menu, kantin),
+                      return MunculAnimasi(
+                        delay: MunculAnimasi.berurutan(i),
+                        child: MenuCard(
+                          menu: menu,
+                          kantinNama: kantin,
+                          onTap: () => _bukaDetail(menu, kantin),
+                          onAdd: () => _tambahCepat(menu, kantin),
+                        ),
                       );
                     },
                   ),
