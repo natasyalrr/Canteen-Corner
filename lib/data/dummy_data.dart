@@ -70,6 +70,7 @@ class DummyData {
       kategori: 'Makanan',
       stok: 12,
       deskripsi: 'Ayam crispy dengan sambal pedas.',
+      fotoUrl: 'assets/images/geprek.jpg',
     ),
     MenuModel(
       id: 'dummy-6',
